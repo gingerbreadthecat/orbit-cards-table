@@ -1,7 +1,7 @@
 const orbitRules={
  deck(){
   const values=['1','2','3','4','5','6','7','8','9','⊘','⇄']
-  return [0,1,2,3].flatMap(c=>['0',...values,...values,'+2',...(c<2?['+2']:[])].map(v=>({c,v}))
+  return [0,1,2,3].flatMap(c=>['0',...values,...values,'+2','+2'].map(v=>({c,v}))
    .concat([{c:4,v:'+4'},{c:4,v:'✦'}])).concat(this.extras())
  },
  legal(card,color,top,debt,stack){
