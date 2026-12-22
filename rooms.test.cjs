@@ -203,10 +203,10 @@ function scenario(hands,color=0,dir=1){
  return {g,send,play:()=>send(g.turn,'MOVE',{session,move:g.move,index:0,color:2}),sync:i=>send(i,'SYNC').game}
 }
 test('UFO reverse tie and own minimum',()=>{
- for(const size of [1,3]){
+ for(const size of [0,1,3]){
   const h=[[card('ufo',1),...Array.from({length:size},()=>card())],[card()],[card()]]
   scenario(h,1,-1).play()
-  assert.deepEqual(h.map(a=>a.length),[size,1,size===1?1:3])
+  assert.deepEqual(h.map(a=>a.length),size===0?[2,1,1]:[size,1,3])
  }
 })
 test('comet ignores shields, protects red symbols and sender',()=>{

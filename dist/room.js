@@ -410,11 +410,11 @@ async function replayMove(previous,r){
  }else if(g.swap!=null){
   const i=turn===0?hands[0].findIndex(c=>c.v==='swap'):0
   await resolve(Math.max(i,0),g.color,g.top,localIndex(r,g.swap))
- }else if(change<0){
+ }else if(g.phantom||change<0){
   const i=turn===0?hands[0].findIndex(c=>c.c===g.top.c&&c.v===g.top.v):0
   await resolve(Math.max(i,0),g.color,g.top)
   for(let k=0;k<g.counts.length;k++){
-   const gain=g.counts[k]-previous.game.counts[k]
+   const gain=g.phantom?(k===g.phantom.target?g.phantom.count:0):g.counts[k]-previous.game.counts[k]
    if(gain>0)await drawTo(localIndex(r,k),gain)
   }
  }else if(change>0){
@@ -441,21 +441,20 @@ async function present(r){
   return
  }
  if(!fresh&&r.game.move===previous.game.move+1)await replayMove(previous,r)
- const gain=!fresh&&r.game.move===previous.game.move+1&&r.game.top.v==='ufo'
-  ?r.game.counts[r.game.turn]-previous.game.counts[r.game.turn]:0
  let moveText=''
  if(!fresh&&r.game.move===previous.game.move+1){
   const actor=previous.game.turn
   const delta=r.game.counts[actor]-previous.game.counts[actor]
   const card=r.game.top
   const name=previous.players[actor].name
-  if(r.game.snapped)moveText=name+' · Щелчок'
+  if(r.game.phantom)moveText='Фантом · '+r.players[r.game.phantom.target].name+' +'+r.game.phantom.count
+  else if(r.game.snapped)moveText=name+' · Щелчок'
   else if(r.game.redealt)moveText=name+' · Хаос · по '+r.game.counts[0]
   else if(r.game.swap!=null)moveText=name+' ⇄ '+r.players[r.game.swap].name
   else if(delta<0)moveText=name+' · '+(names[card.v]||card.v)+(card.c===4?'':' · '+colors[card.c])
   else if(delta>0)moveText=name+' · добор '+delta
  }
- applyBoard(r,fresh,gain>0?'Фантом +'+gain:moveText)
+ applyBoard(r,fresh,moveText)
  displayed=r
  if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()-r.game.start<2500))await openingDeal()
  if(r.state==='IN_PROGRESS')signalTurn()

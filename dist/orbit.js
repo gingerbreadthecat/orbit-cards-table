@@ -50,8 +50,7 @@ const orbitRules={
   if(value==='comet')return others.filter(i=>!hands[i].some(c=>c.c===0))
   if(value!=='ufo')return []
   const min=Math.min(...hands.map(h=>h.length))
-  if(hands[player].length===min)return []
-  return [others.find(i=>hands[i].length===min)]
+  return [others.find(i=>hands[i].length===min)??player]
  },
  reveal(hands,player,pick){
   hands.forEach((h,i)=>{

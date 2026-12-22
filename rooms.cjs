@@ -62,7 +62,7 @@ function play(r,p,data){
  check(r.players.every(o=>o.online),'Ожидаем переподключения')
  check(r.players[g.turn]===p,'Ход другого игрока')
  const hand=g.hands[g.turn],n=r.players.length
- let steps=1,swap=null,redealt=false,snapped=null
+ let steps=1,swap=null,redealt=false,snapped=null,phantom=null
  if(data.draw===true){
   const taken=drawCards(g,hand,g.debt||1)
   check(taken||!hand.some(c=>legal(g,c,r.settings)),'Колода пуста, сыграйте карту')
@@ -87,7 +87,8 @@ function play(r,p,data){
   if(swap!==null)rules.swap(g.hands,g.turn,swap)
   if(c.v==='eye')rules.reveal(g.hands,g.turn,randomInt)
   for(const target of rules.targets(g.hands,g.turn,g.dir,c.v)){
-   drawCards(g,g.hands[target],2)
+   const taken=drawCards(g,g.hands[target],2)
+   if(c.v==='ufo')phantom={target,count:taken}
   }
   if(c.v==='shield'&&g.debt&&g.pile.at(-2)?.v!=='shield')steps=-1
   g.passes=0
@@ -95,6 +96,7 @@ function play(r,p,data){
   if(c.v==='⊘'){steps=2;g.locks.push((g.turn+g.dir+n)%n)}
   if(['+2','+4'].includes(c.v))g.debt+=Number(c.v)
  }
+ g.phantom=phantom
  g.snapped=snapped
  g.redealt=redealt
  g.swap=swap
@@ -198,7 +200,7 @@ class Rooms{
   const g=r.game,i=r.players.indexOf(p)
   const players=r.players.map(({id,avatar, name,ready,online,loaded,joined},index)=>({id,avatar:avatar??index,name:g?.alias?.id===id?g.alias.name:name,ready,online,loaded,joined,host:index===0}))
   const game=g&&{canRename:r.state==="IN_PROGRESS"&&g.renameBy===p.id&&!g.alias,alias:g.alias,id:g.id,start:g.start,until:g.until,move:g.move,turn:g.turn,color:g.color,top:g.pile.at(-1),dir:g.dir,debt:g.debt,locks:g.locks,
-   snapped:g.snapped?.[i],redealt:g.redealt,swap:g.swap,counts:g.hands.map(h=>h.length),deck:g.deck.length,revealed:g.hands.map(h=>rules.visible(h,i)),hand:g.hands[i].map(c=>({c:c.c,v:c.v,legal:legal(g,c,r.settings)}))}
+   phantom:g.phantom,snapped:g.snapped?.[i],redealt:g.redealt,swap:g.swap,counts:g.hands.map(h=>h.length),deck:g.deck.length,revealed:g.hands.map(h=>rules.visible(h,i)),hand:g.hands[i].map(c=>({c:c.c,v:c.v,legal:legal(g,c,r.settings)}))}
   return {id:r.id,created:r.created,code:r.code,state:r.state,rev:r.rev,me:p.id,settingsVersion:r.settingsVersion||0,settings:r.settings,players,game,event:r.event,note:r.note,result:r.result,reason:startReason(r)}
  }
  handle(d){
