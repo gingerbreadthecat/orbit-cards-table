@@ -47,7 +47,7 @@ function drawSeen(ctx,points,card,full){
   if(card.v==='snap'){
    if(snapImage.naturalWidth)ctx.drawImage(snapImage,0,full?15:0,full?60:24,full?60:24)
   }else if(card.v==='jesus'){
-   const art=card.c===2?greenChaosImage:jesusImage
+   const art=card.c===3?yellowChaosImage:card.c===2?greenChaosImage:jesusImage
    if(art.naturalWidth)ctx.drawImage(art,0,0,60,90)
   }else if(card.v==='swap'){
    if(swapImage.naturalWidth)ctx.drawImage(swapImage,full?1:0,full?16:0,full?58:22,full?58:22)
@@ -216,6 +216,8 @@ const jesusImage=new Image()
 jesusImage.src='chaos.png'
 const greenChaosImage=new Image()
 greenChaosImage.src='chaos-green.png'
+const yellowChaosImage=new Image()
+yellowChaosImage.src='chaos-yellow.png'
 orbitArt.jesus='url("chaos.png")'
 const snapImage=new Image()
 snapImage.src=orbitArt.snap.slice(5,-2)
@@ -223,7 +225,7 @@ const swapImage=new Image()
 swapImage.src=orbitArt.swap.slice(5,-2)
 async function orbitImpact(el,v){
  const r=el.getBoundingClientRect(),icon=document.createElement('div')
- Object.assign(icon.style,{position:'fixed',left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',translate:'-50% -50%',width:r.width+'px',aspectRatio:'1',pointerEvents:'none',zIndex:110,background:(v==='jesus'&&el.classList.contains('c2')?'url(chaos-green.png)':orbitArt[v])+' center/contain no-repeat',filter:'drop-shadow(0 0 12px '+({ufo:'cyan',snap:'violet',jesus:'gold',swap:'cyan',eye:'violet',shield:'aqua',comet:'orange'})[v]+')'})
+ Object.assign(icon.style,{position:'fixed',left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',translate:'-50% -50%',width:r.width+'px',aspectRatio:'1',pointerEvents:'none',zIndex:110,background:(v==='jesus'&&el.classList.contains('c3')?'url(chaos-yellow.png)':v==='jesus'&&el.classList.contains('c2')?'url(chaos-green.png)':orbitArt[v])+' center/contain no-repeat',filter:'drop-shadow(0 0 12px '+({ufo:'cyan',snap:'violet',jesus:'gold',swap:'cyan',eye:'violet',shield:'aqua',comet:'orange'})[v]+')'})
  document.body.append(icon)
  const paths={
   ufo:['scale(.5)','translate(-65%,-85%) rotate(-12deg)','translate(65%,-105%) rotate(12deg)','translateY(-240%) scale(.2)'],

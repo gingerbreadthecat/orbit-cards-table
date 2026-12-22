@@ -27,7 +27,7 @@ async function generateAtlas(page,url,sight){
  )
  await page.evaluate(async({cards,columns})=>{
   document.body.style.cssText='display:grid;grid-template-columns:repeat('+columns+',180px);background:transparent'
-  await Promise.all([jesusImage.decode(),snapImage.decode(),swapImage.decode(),redSkullImage.decode(),blueGhostImage.decode(),greenChaosImage.decode()])
+  await Promise.all([jesusImage.decode(),snapImage.decode(),swapImage.decode(),redSkullImage.decode(),blueGhostImage.decode(),greenChaosImage.decode(),yellowChaosImage.decode()])
   for(const code of cards){
    const el=document.createElement('div')
    face(el,{c:+code[0],v:code.slice(1)})
@@ -42,7 +42,7 @@ async function checkHands(page,url){
  for(const path of ['/index.html','/room.html','/game.html?test=1','/game.html?test=1&view=2d']){
   await open(page,url,path)
   await page.evaluate(async()=>{
-   await Promise.all([sightAtlas.decode(),jesusImage.decode(),snapImage.decode(),swapImage.decode(),redSkullImage.decode(),blueGhostImage.decode(),greenChaosImage.decode()])
+   await Promise.all([sightAtlas.decode(),jesusImage.decode(),snapImage.decode(),swapImage.decode(),redSkullImage.decode(),blueGhostImage.decode(),greenChaosImage.decode(),yellowChaosImage.decode()])
    const panel=document.createElement('div')
    panel.style.cssText='position:fixed;inset:0;background:#303662;z-index:9999;display:grid;grid-template-columns:repeat(3,300px);align-content:start'
    document.body.append(panel)
