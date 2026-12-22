@@ -1,0 +1,1 @@
+export default {publicDir:false,build:{emptyOutDir:false,lib:{entry:'wall-render.ts',name:'OrbitWall',formats:['iife'],fileName:()=> 'wall-render.js'},rollupOptions:{output:{inlineDynamicImports:true}}}}

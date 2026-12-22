@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><path id="a" d="M37 35Q95 -12 157 29L162 20L166 44L141 43L151 35Q100 0 37 35" fill="#33f5fa" stroke="#aeffff" stroke-width=".8"/></defs>
+<use href="#a"/><use href="#a" transform="rotate(180 100 100)"/></svg>

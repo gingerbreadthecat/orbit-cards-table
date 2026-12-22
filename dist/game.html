@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="license" href="music-credits.html"><title>Орбита · Игра</title><link rel="stylesheet" href="board.css">
+<canvas id="space" aria-hidden="true"></canvas>
+<main>
+<div id="clock"></div><button id="settings" aria-label="Меню">⚙️</button>
+<div id="players"></div><section id="table"></section>
+<p id="status" aria-live="polite"></p><section id="actions"></section>
+<section id="hand" aria-label="Карты текущего игрока"></section>
+</main>
+<dialog id="menu" aria-labelledby="pauseTitle"><h1 id="pauseTitle">Пауза</h1><form method="dialog"><button>Продолжить</button></form>
+<details id="preferences">
+ <summary>Настройки</summary>
+ <label for="sound">Общая громкость <output id="soundLevel" for="sound"></output></label>
+ <input id="sound" type="range" min="0" max="100" value="80">
+ <label for="effects">Эффекты <output id="effectsLevel" for="effects"></output></label>
+ <input id="effects" type="range" min="0" max="100" value="100">
+ <label for="music">Музыка <output id="musicLevel" for="music"></output></label>
+ <input id="music" type="range" min="0" max="100" value="2">
+</details>
+<button id="restart">Новая партия</button><a href="index.html" id="returnLobby">Лобби</a></dialog>
+<script src="space.js"></script>
+<script src="orbit.js"></script><script src="cards.js"></script><script src="game.js"></script></html>
+
+

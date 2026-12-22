@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
+ <defs>
+  <linearGradient id="a" x2="0" y2="1">
+   <stop stop-color="#00badd"/><stop offset=".6" stop-color="#38fff5"/><stop offset="1" stop-color="#00e8ed"/>
+  </linearGradient>
+  <path id="arc" fill="url(#a)" stroke="#efffff" stroke-width="1.3" stroke-linejoin="round" d="M137 10 C208 -4 266 22 279 62 L294 57 Q299 56 297 62 L284 93 Q282 98 277 95 L248 70 Q245 66 250 65 L263 63 Q241 8 137 10 Z"/>
+ </defs>
+ <use href="#arc"/><use href="#arc" transform="rotate(180 150 100)"/>
+</svg>

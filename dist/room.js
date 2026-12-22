@@ -1,0 +1,650 @@
+byId('entry').style.setProperty('--eye',orbitArt.eye)
+function animateLobbyEye(){
+ const host=document.querySelector('#entry .divider')
+ host.innerHTML=`<svg viewBox="0 14 100 72" fill="white" stroke="#101020" stroke-width="5">
+ <defs>
+ <path id="lid" d="M3 50Q50 -11 97 50Q50 111 3 50Z"/>
+ <clipPath id="opening"><use href="#lid"/></clipPath>
+ <clipPath id="iris"><circle cx="50" cy="50" r="27"/></clipPath>
+ </defs>
+ <g clip-path="url(#opening)">
+ <rect width="100" height="100" stroke="none"/>
+ <g id="gaze">
+ <g clip-path="url(#iris)">${quadrants}</g>
+ <circle cx="50" cy="50" r="27" fill="none"/>
+ <circle fill="black" cx="50" cy="50" r="11"/>
+ <circle stroke="none" cx="55" cy="44" r="5"/>
+ <path id="spark" fill="white" stroke="none" d="M55 32L57 42L67 44L57 46L55 56L53 46L43 44L53 42Z"/>
+ </g></g><use href="#lid" fill="none" stroke-linejoin="round"/></svg>`
+ const lid=byId('lid'),gaze=byId('gaze')
+ const ease=t=>t*t*(3-2*t)
+ let saved=null;try{saved=JSON.parse(sessionStorage.lobbyEyeState||'null')}catch{}
+ let current=saved
+ window.addEventListener('pagehide',()=>{if(current)sessionStorage.lobbyEyeState=JSON.stringify({...current,next:Math.max(0,nextBlink-performance.now())})})
+ let nextBlink=performance.now()+(saved?.next??(90000+Math.random()*90000))
+ function gesture(){
+  if(!host.getClientRects().length||document.hidden){setTimeout(gesture,1000);return}
+  const side=Math.random()<.5?-1:1
+  const squint=Math.random()<.65 ? .55 : 1
+  const resume=saved;saved=null
+  const blink=resume?.active?resume.blink:performance.now()>=nextBlink
+  const frames=resume?.active?resume.frames:blink?[[0,0,0,1],[440,0,0,0],[600,0,0,0],[1170,0,0,1]]:[[0,0,0,1],[650,0,0,1],[1220,side*13,-4,1],
+   [1700,side*13,-4,squint],[2080,side*13,-4,squint],
+   [2770,-side*12,2,1],[3360,-side*12,2,1],[3820,0,0,1]]
+  const start=performance.now()-(resume?.active?resume.elapsed:0)
+  function frame(now){
+   const t=Math.max(0,now-start)
+   current={active:true,blink,frames,elapsed:t}
+   const i=frames.findIndex(a=>a[0]>t)
+   const a=frames[i<0?frames.length-2:i-1],b=i<0?frames.at(-1):frames[i]
+   const k=ease(Math.min(1,(t-a[0])/(b[0]-a[0])))
+   const at=n=>a[n]+k*(b[n]-a[n])
+   const h=at(3)
+   const gap=blink?h:1
+   host.parentElement.style.setProperty('--closed',1-gap)
+   lid.setAttribute('d',`M3 50Q50 ${54-65*h} 97 50Q50 ${54+57*h} 3 50Z`)
+   gaze.setAttribute('transform',`translate(${at(1)} ${at(2)})`)
+   if(i<0){
+    if(blink)nextBlink=start+90000+Math.random()*90000
+    const remaining=nextBlink-now
+    current={active:false,elapsed:0}
+    const pause=1800+Math.random()*2400
+    setTimeout(gesture,remaining<pause+3820?Math.max(0,remaining):pause)
+   }
+   else requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+ }
+ host.parentElement.style.setProperty("--closed",0)
+ gesture()
+}
+if(matchMedia('(prefers-reduced-motion:no-preference)').matches)animateLobbyEye()
+const net=new Connection()
+let savedRoomView=null
+try{savedRoomView=JSON.parse(sessionStorage.orbitRoomView||'null')}catch{}
+function restoreRoomView(r){
+ const view=savedRoomView
+ if(!view||view.key!==net.key)return
+ savedRoomView=null
+ requestAnimationFrame(()=>{
+  if(r.state==='WAITING'&&view.profile){
+   const me=r.players.find(p=>p.id===r.me)
+   if(me){
+    editProfile(me)
+    if(typeof view.name==='string')profileName.value=view.name
+    if(view.avatar!==undefined){pendingAvatar=view.avatar;markAvatar(pendingAvatar)}
+    queueProfileSave(0)
+   }
+  }else if(r.state==='IN_PROGRESS'&&view.game){
+   sequence.then(()=>restoreGameView(view.game,view.move===r.game?.move))
+  }
+  byId('shell').scrollTop=view.scroll||0
+  document.scrollingElement.scrollTop=view.pageScroll||0
+ })
+}
+window.addEventListener('pagehide',()=>{
+ const view={key:net.key,profile:!!document.querySelector('#portraitPicker[open]'),menu:byId('menu').open,list:!byId('list').hidden,scroll:byId('shell').scrollTop,pageScroll:document.scrollingElement.scrollTop}
+ if(view.profile){view.name=profileName.value;view.avatar=pendingAvatar}
+ if(net.state?.game){view.game=captureGameView();view.move=net.state.game.move}
+ if(!net.state){view.entryName=byId('nickname').value;view.entryCode=byId('code').value}
+ sessionStorage.orbitRoomView=JSON.stringify(view)
+})
+function button(text,run,style=''){
+ const el=document.createElement('button')
+ el.textContent=text
+ el.onclick=run
+ el.className=style
+ return el
+}
+const lobbyEye=document.querySelector('#entry .divider')
+const leaveIcon=byId('leave')
+leaveIcon.replaceChildren(byId('backHome').querySelector('svg').cloneNode(true))
+leaveIcon.setAttribute('aria-label','Выйти из лобби')
+byId('lobby').style.setProperty('--eye',orbitArt.shield)
+function showEntry(){
+ byId('entry').insertBefore(lobbyEye,byId('joinForm'))
+ byId('menu').close()
+ byId('board').hidden=true
+ byId('panel').hidden=false
+ byId('entry').hidden=false
+ byId('lobby').hidden=true
+ byId('list').textContent='Поиск лобби…'
+}
+function enter(action,code){
+ if(action==='JOIN'&&net.resumeCode===code&&net.resumeKey===savedSeat(code))return net.resume(code)
+ const name=byId('nickname').value.trim()
+ if(!name||[...name].length>12){byId('nickname').focus();return}
+ localStorage.orbitNickname=sessionStorage.playerName=name
+ net.send(action,{name,code,avatar:chosenAvatar})
+}
+byId('nickname').value=(sessionStorage.playerName||'').slice(0,12)
+byId('joinForm').onsubmit=e=>{
+ e.preventDefault()
+ const code=byId('code').value.trim().toUpperCase()
+ if(!code){byId('code').focus();return}
+ enter('JOIN',code)
+}
+byId('create').onclick=()=>enter('CREATE')
+byId('leave').onclick=()=>net.send('LEAVE')
+byId('quit').onclick=()=>{if(confirm('Выйти и завершить партию для всех?'))net.send('LEAVE')}
+byId('copy').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(net.state.code)
+  byId('notice').textContent='Код скопирован'
+ }catch{prompt('Код лобби',net.state.code)}
+}
+byId('ready').onclick=e=>{
+ e.stopPropagation()
+ const r=net.state
+ net.send('READY',{ready:!r.players.find(p=>p.id===r.me).ready,settingsVersion:r.settingsVersion})
+}
+byId('start').onclick=()=>net.send(net.state.state==='FINISHED'?'RESET':'START')
+
+
+const choices=byId('options').querySelectorAll('[data-key]')
+function highlightModes(){
+ for(const b of choices)b.setAttribute('aria-pressed',String(byId(b.dataset.key).value===b.dataset.choice))
+
+}
+for(const b of choices)b.onclick=()=>{
+ if(b.getAttribute('aria-pressed')==='true'||net.busy)return
+ byId(b.dataset.key).value=b.dataset.choice
+ highlightModes()
+ const settings={min:2,view:byId('view').value,timing:byId('timing').value,max:+byId('max').value,mode:byId('mode').value,
+  public:byId('public').value==='true',cards:+byId('cards').value}
+ if(settings.min>settings.max){
+  if(document.activeElement===byId('min'))settings.max=settings.min
+  else settings.min=settings.max
+ }
+
+ net.send('SETTINGS',{settings}).finally(()=>{if(net.state)fillSettings(net.state.settings)})
+}
+function fillSettings(settings){
+
+
+ for(const [key,value] of Object.entries({view:'3d',timing:'off',...settings})){
+  if(key==='public')byId(key).value=String(value)
+  else byId(key).value=value
+ }
+ highlightModes()
+}
+function controls(){
+ const r=net.state
+ const blocked=net.busy||!net.online
+ byId('entry').inert=blocked||!!sessionStorage.orbitRoom
+ byId('board').inert=blocked||!!r?.players.some(p=>!p.online)
+ byId('quit').disabled=blocked
+ if(!r)return
+ const host=r.players[0].id===r.me
+
+ byId('options').disabled=blocked||!host||r.state!=='WAITING'
+ byId('start').disabled=blocked||!!r.reason&&r.state!=='FINISHED'
+ byId('ready').disabled=blocked||r.state!=='WAITING'
+ byId('leave').disabled=blocked
+}
+byId('openRooms').onclick=()=>{
+ const list=byId('list')
+ if(list.hidden&&!byId('panel').classList.contains('list-layout')){
+ const panel=byId('panel'),oval=getComputedStyle(panel,':before')
+ const entry=byId('entry'),corner=getComputedStyle(entry,':after')
+ panel.style.setProperty('--list-corner-top',(entry.clientHeight-parseFloat(corner.bottom)-parseFloat(corner.height))+'px')
+ panel.style.setProperty('--list-oval-top',oval.top)
+ panel.style.setProperty('--list-oval-height',oval.height)
+ panel.style.setProperty('--list-radius',getComputedStyle(panel).borderTopLeftRadius.split(' ')[0])
+ panel.classList.add('list-layout')
+ }
+ list.hidden=!list.hidden
+ byId('openRooms').setAttribute('aria-expanded',String(!list.hidden))
+
+}
+function showList(rooms){
+ const list=byId('list')
+ list.replaceChildren()
+ list.classList.toggle('empty-rooms',!rooms.length)
+ if(!rooms.length)list.textContent='нету'
+ for(const room of rooms){
+  const row=document.createElement('div')
+  row.className='row'
+  const badge=document.createElement('b')
+  badge.textContent=room.name.slice(0,1).toUpperCase()
+  const name=document.createElement('span')
+  name.textContent=room.name
+  const size=document.createElement('small')
+  size.textContent=room.n+' / '+room.max
+  row.append(badge,name,size)
+  const resume=net.resumeCode===room.code&&net.resumeKey===savedSeat(room.code)
+  const playing=room.state!=='WAITING'
+  const full=room.n>=room.max
+  const label=resume?'Вернуться':playing?'В игре':full?'Мест нет':'Подключиться'
+  const join=button(label,()=>resume?net.resume(room.code):enter('JOIN',room.code))
+  join.disabled=!resume&&(playing||full)
+  row.append(join)
+  list.append(row)
+ }
+}
+let loading=null
+async function prepare(session){
+ if(loading===session)return
+ loading=session
+ let action='LOADED'
+ try{
+  await Promise.all(['pilots.png','arrows.svg'].map(src=>{
+   const image=new Image()
+   image.src=src
+   return image.decode()
+  }))
+  await document.fonts.ready
+ }catch{action='FAILED'}
+ while(net.state?.state==='STARTING'&&net.state.game.id===session){
+  if(!net.busy&&net.online){
+   await net.send(action,{session})
+   if(net.state?.players.find(p=>p.id===net.state.me)?.loaded)break
+  }
+  await new Promise(resolve=>setTimeout(resolve,500))
+ }
+ if(loading===session)loading=null
+}
+function showRoom(r,enter=false){
+ const active=r.state==='IN_PROGRESS'||(r.state==='FINISHED'&&r.game)
+ if(!active)nicknameDialog.close()
+ if(!active)byId('menu').close()
+ const host=r.players[0].id===r.me
+ const me=r.players.find(p=>p.id===r.me)
+ const starting=r.state==='STARTING'
+ document.body.classList.toggle('flat-table',r.settings.view==='2d')
+ byId('clock').hidden=r.settings.timing!=='on'
+ byId('panel').hidden=active
+ byId('board').hidden=!active
+ const revealLobby=()=>{
+  byId('entry').hidden=true
+  byId('lobby').hidden=false
+  if(lobbyEye.parentElement!==byId('lobby'))byId('lobby').append(lobbyEye)
+ }
+ if(enter&&!active)window.lobbyFlight(true,revealLobby)
+ else if(active||!byId('shell').inert)revealLobby()
+ if(active){if(r.game.id!==net.finished)drawBoard(r);restoreRoomView(r);return}
+ byId('title').textContent=''
+ const codeLabel=document.createElement('strong')
+ codeLabel.textContent=r.code
+ byId('title').append(codeLabel)
+ byId('count').textContent='Игроки · '+r.players.length+' / '+r.settings.max
+ const readyButton=byId('ready')
+ byId('members').replaceChildren()
+ r.players.forEach((p,i)=>{
+  const row=document.createElement('div')
+  row.className='row'
+  const avatar=document.createElement('div')
+  avatar.className='portrait p'+i;setPortrait(avatar,p.avatar??i)
+  const label=document.createElement('div')
+  label.className='person'
+  const nickname=document.createElement('span')
+  nickname.className='nickname'
+  nickname.textContent=p.name+(p.id===r.me?' (вы)':'')
+  label.append(nickname)
+  const tag=document.createElement('small')
+  tag.textContent=!p.online?'Потеряно соединение':starting?(p.loaded?'Загружено':'Загрузка…'):p.ready?'Готов':'Не готов'
+  if(!p.online||r.state!=='WAITING')label.append(tag)
+  row.append(avatar,label)
+  if(p.id===r.me){
+   row.append(readyButton)
+  }else if(r.state==='WAITING'){
+   const readiness=document.createElement('span')
+   readiness.className='playerReady'
+   readiness.dataset.ready=String(p.ready)
+   readiness.textContent=p.ready?'Готов':'Не готов'
+   row.append(readiness)
+  }
+  if(p.id===r.me&&r.state==='WAITING'){
+   row.tabIndex=0
+   row.setAttribute('role','button')
+   row.title='Изменить ник и аватарку'
+   row.onclick=()=>editProfile(p)
+   row.onkeydown=e=>{if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}}
+  }
+  if(host&&i&&r.state==='WAITING')label.append(button('Исключить',()=>net.send('KICK',{player:p.id}),'remove'))
+  byId('members').append(row)
+ })
+ for(let i=r.players.length;i<r.settings.max;i++){
+  const seat=document.createElement('div')
+  seat.className='row emptySeat'
+  seat.textContent='Пусто'
+  byId('members').append(seat)
+ }
+ fillSettings(r.settings)
+ byId('note').textContent=r.note||''
+ byId('reason').textContent=r.result||(starting?'Подготовка игры…':'')
+ byId('ready').hidden=r.state==='FINISHED'
+ byId('ready').textContent=me.ready?'Готов':'Не готов'
+ byId('ready').setAttribute('aria-pressed',String(me.ready))
+ byId('start').hidden=!host
+ byId('start').textContent=starting?'Запускаем…':r.state==='FINISHED'?'Вернуться в лобби':'Поехали'
+ if(starting&&!me.loaded)prepare(r.game.id)
+ restoreRoomView(r)
+}
+let roomNames=[],roomAvatars=[]
+let displayed=null
+let pendingFrames=0
+let sequence=Promise.resolve()
+function roundOver(r){
+ if(net.state?.game?.id!==r.game.id)return
+ net.finished=r.game.id
+ net.send('SYNC',{finished:r.game.id})
+ byId('status').textContent=r.result+' · Следующий раунд начнётся автоматически'
+ byId('settings').disabled=false
+}
+function sendMove(data){
+ const g=displayed.game
+ byId('hand').style.opacity=''
+ byId('actions').replaceChildren()
+ return net.send('MOVE',{session:g.id,move:g.move,...data}).then(()=>{
+  if(!pendingFrames&&net.state===displayed)render()
+ })
+}
+function localIndex(r,id){
+ const self=r.players.findIndex(p=>p.id===r.me)
+ return (id-self+r.players.length)%r.players.length
+}
+function applyBoard(r,reset,notice=""){
+ const g=r.game
+ count=r.players.length
+ revealed=[]
+ roomNames=[]
+ hands.length=count
+ r.players.forEach((p,i)=>{
+  const slot=localIndex(r,i)
+  revealed[slot]=g.revealed?.[i]||[]
+  roomNames[slot]=p.name;roomAvatars[slot]=p.avatar
+  hands[slot]=slot?new Array(g.counts[i]):g.hand.map((c,index)=>({...c,index})).sort(compareCards)
+ })
+ if(reset){
+  orbit.style.visibility=""
+  pile.length=0
+  deckPose=parseInt(g.id.slice(0,2),16)%3
+  spin.play()
+  orbit.style.visibility=''
+  byId('settings').disabled=false
+ }
+ if(!pile.length||pile.at(-1).c!==g.top.c||pile.at(-1).v!==g.top.v){
+  pile.push(g.top)
+  angles.set(g.top,-16)
+ }
+ const top=pile.at(-1)
+ if(top.c===4)discardColors.set(top,g.color)
+ deck=new Array(g.deck)
+ direction=g.dir
+ orbit.classList.toggle('reverse',direction===-1)
+ spin.updatePlaybackRate(direction)
+ color=g.color
+ debt=g.debt
+ turn=localIndex(r,g.turn)
+ started=g.start
+ chainedPlayers.clear()
+ g.locks.forEach(id=>chainedPlayers.add(localIndex(r,id)))
+ byId('hand').style.opacity=''
+ tick()
+ render(notice)
+}
+async function refillOnline(){
+ pile.splice(0,pile.length-1)
+ deck=new Array(Math.max(1,net.state?.game?.deck||1))
+ deckPose=rollDeck()
+ showPile()
+ const stack=document.querySelector('.deck')
+ paintDeck(stack)
+ await animateRefill(stack)
+}
+async function replayMove(previous,r){
+ const g=r.game
+ const player=previous.game.turn
+ const change=g.counts[player]-previous.game.counts[player]
+ lock()
+ if(g.snapped){
+  const i=turn===0?hands[0].findIndex(c=>c.v==='snap'):0
+  const indices=hands[0].filter((_,j)=>turn!==0||j!==i).map(c=>c.index).sort((a,b)=>a-b)
+  const lost=g.snapped.map(j=>indices[j])
+  const removed=hands[0].filter((_,j)=>turn!==0||j!==i).map((c,j)=>lost.includes(c.index)?j:-1).filter(j=>j>=0)
+  await resolve(Math.max(i,0),g.color,g.top,null,removed)
+ }else if(g.redealt){
+  const i=turn===0?hands[0].findIndex(c=>c.v==='jesus'):0
+  await resolve(Math.max(i,0),g.color,g.top,null,[...g.hand].sort(compareCards))
+ }else if(g.swap!=null){
+  const i=turn===0?hands[0].findIndex(c=>c.v==='swap'):0
+  await resolve(Math.max(i,0),g.color,g.top,localIndex(r,g.swap))
+ }else if(change<0){
+  const i=turn===0?hands[0].findIndex(c=>c.c===g.top.c&&c.v===g.top.v):0
+  await resolve(Math.max(i,0),g.color,g.top)
+  for(let k=0;k<g.counts.length;k++){
+   const gain=g.counts[k]-previous.game.counts[k]
+   if(gain>0)await drawTo(localIndex(r,k),gain)
+  }
+ }else if(change>0){
+  await drawTo(turn,change)
+ }
+ for(const slot of chainedPlayers){
+  if(g.locks.some(id=>localIndex(r,id)===slot))continue
+  const el=slot===0?byId('hand'):document.querySelector('[data-player="'+slot+'"]')
+  const canvas=el?.querySelector('.cardChains')
+  if(canvas)await canvas.release()
+ }
+}
+async function present(r){
+ showPrize(r);
+ const previous=displayed
+ const fresh=previous?.game.id!==r.game.id
+ if(fresh&&previous?.state==='FINISHED')await collectCards().catch(console.error)
+ if(!fresh&&r.state===previous.state&&r.game.move===previous.game.move){
+  if(r.game.alias&&!previous.game.alias){
+   r.players.forEach((p,i)=>roomNames[localIndex(r,i)]=p.name)
+   seats()
+  }
+  displayed=r
+  return
+ }
+ if(!fresh&&r.game.move===previous.game.move+1)await replayMove(previous,r)
+ const gain=!fresh&&r.game.move===previous.game.move+1&&r.game.top.v==='ufo'
+  ?r.game.counts[r.game.turn]-previous.game.counts[r.game.turn]:0
+ let moveText=''
+ if(!fresh&&r.game.move===previous.game.move+1){
+  const actor=previous.game.turn
+  const delta=r.game.counts[actor]-previous.game.counts[actor]
+  const card=r.game.top
+  const name=previous.players[actor].name
+  if(r.game.snapped)moveText=name+' · Щелчок'
+  else if(r.game.redealt)moveText=name+' · Хаос · по '+r.game.counts[0]
+  else if(r.game.swap!=null)moveText=name+' ⇄ '+r.players[r.game.swap].name
+  else if(delta<0)moveText=name+' · '+(names[card.v]||card.v)+(card.c===4?'':' · '+colors[card.c])
+  else if(delta>0)moveText=name+' · добор '+delta
+ }
+ applyBoard(r,fresh,gain>0?'НЛО +'+gain:moveText)
+ displayed=r
+ if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()-r.game.start<2500))await openingDeal()
+ if(r.state==='IN_PROGRESS')signalTurn()
+ if(r.state==='FINISHED'){
+  lock()
+  byId('menu').close()
+  byId('settings').disabled=true
+  byId('status').textContent=r.result
+  spin.pause()
+  if(r.result==='Ничья'){effect('penalty');await new Promise(done=>setTimeout(done,2000))}
+  else{
+   effect('win')
+   await new Promise(done=>finishRound(done))
+  }
+  roundOver(r)
+ }
+}
+function drawBoard(r){
+ pendingFrames++
+ controls()
+ sequence=sequence.then(()=>present(r)).catch(error=>{
+  console.error(error)
+  applyBoard(r,true)
+  displayed=r
+  if(r.state==='FINISHED'){
+   roundOver(r)
+  }
+ }).finally(()=>{
+  pendingFrames--
+  controls()
+ })
+}
+showEntry()
+if(savedRoomView&&!savedRoomView.key){
+ if(typeof savedRoomView.entryName==='string')byId('nickname').value=savedRoomView.entryName
+ if(typeof savedRoomView.entryCode==='string')byId('code').value=savedRoomView.entryCode
+ if(savedRoomView.list)byId('openRooms').click()
+ savedRoomView=null
+}
+controls()
+net.poll()
+
+byId('code').addEventListener('input',()=>{byId('code').value=byId('code').value.replace(/[^0-9]/g,'').slice(0,6)})
+
+window.turnEnd=()=>net.state?.game?.until
+
+byId('warmup').onclick=()=>{
+ localStorage.orbitNickname=net.state.players.find(p=>p.id===net.state.me).name
+ const {view='3d',timing='off',mode,max}=net.state.settings
+ const params=new URLSearchParams({test:1,view,timing,mode,bots:max-1})
+ location.href='game.html?'+params
+}
+
+const avatarChoices=[2,7,33]
+const storedAvatar=localStorage.getItem('orbitAvatar')
+let chosenAvatar=storedAvatar?.startsWith('data:image/jpeg;base64,')?storedAvatar:Number(storedAvatar)
+if(typeof chosenAvatar!=='string'&&!avatarChoices.includes(chosenAvatar))chosenAvatar=avatarChoices[0]
+const portraitPicker=document.createElement('dialog')
+portraitPicker.id='portraitPicker'
+portraitPicker.innerHTML='<header><button type="button" aria-label="Назад"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7L11 17L21 27"/></svg></button></header><div></div>'
+document.body.append(portraitPicker)
+portraitPicker.querySelector('button').onclick=closeProfile
+portraitPicker.oncancel=e=>{e.preventDefault();closeProfile()}
+for(const i of avatarChoices){
+ const tile=document.createElement('button')
+ tile.className='portrait'
+ tile.setAttribute('aria-label','Аватарка '+(i+1))
+ setPortrait(tile,i)
+ tile.setAttribute('aria-pressed',String(i===chosenAvatar))
+ tile.onclick=()=>{
+  if(profileMode){
+   pendingAvatar=i
+   markAvatar(i)
+   queueProfileSave(0)
+   return
+  }
+  chosenAvatar=i
+  localStorage.setItem('orbitAvatar',String(i))
+  portraitPicker.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false')
+  tile.setAttribute('aria-pressed','true')
+  portraitPicker.close()
+ }
+ portraitPicker.lastElementChild.append(tile)
+}
+
+let profileMode=false,pendingAvatar
+const profileName=document.createElement('input')
+profileName.placeholder='Ваш ник'
+profileName.setAttribute('aria-label','Ваш ник')
+profileName.autocomplete='nickname'
+const profileError=document.createElement('small')
+profileError.setAttribute('role','alert')
+const profilePreview=document.createElement('div')
+profilePreview.className='profilePreview'
+const previewAvatar=document.createElement('div')
+previewAvatar.className='portrait previewAvatar'
+previewAvatar.setAttribute('aria-label','Выбранная аватарка')
+const profileFields=document.createElement('div')
+profileFields.className='profileFields'
+const photoInput=document.createElement('input')
+photoInput.type='file'
+photoInput.accept='image/*'
+photoInput.hidden=true
+const uploadPhoto=document.createElement('button')
+uploadPhoto.type='button'
+uploadPhoto.textContent='Загрузить фото'
+uploadPhoto.onclick=()=>photoInput.click()
+photoInput.onchange=async()=>{
+ const file=photoInput.files[0]
+ photoInput.value=''
+ if(!file||!profileMode)return
+ try{
+  const photo=await createImageBitmap(file)
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=128
+  const side=Math.min(photo.width,photo.height)
+  canvas.getContext('2d').drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,0,0,128,128)
+  photo.close()
+  let quality=.8,data=canvas.toDataURL('image/jpeg',quality)
+  while(data.length>24000&&quality>.2){quality-=.1;data=canvas.toDataURL('image/jpeg',quality)}
+  if(data.length>24000)throw Error('Фото слишком большое')
+  if(!profileMode)return
+  pendingAvatar=data
+  markAvatar(data)
+  queueProfileSave(0)
+ }catch{profileError.textContent='Не удалось открыть фото. Выберите другое изображение.'}
+}
+profileFields.append(profileName,uploadPhoto,photoInput)
+profilePreview.append(previewAvatar,profileFields)
+portraitPicker.querySelector('header').after(profilePreview)
+portraitPicker.append(profileError)
+function markAvatar(n){
+ setPortrait(previewAvatar,n)
+ for(const el of portraitPicker.querySelectorAll('button.portrait'))el.setAttribute('aria-pressed',String(+el.dataset.avatar===n))
+}
+function editProfile(p){
+ profileMode=true
+ pendingAvatar=typeof p.avatar==='string'?p.avatar:avatarChoices.includes(p.avatar)?p.avatar:avatarChoices[0]
+ profileName.value=p.name
+ profileError.textContent=''
+ markAvatar(pendingAvatar)
+ portraitPicker.classList.add('editing')
+ portraitPicker.showModal()
+}
+function closeProfile(){
+ if(!portraitPicker.open)return
+ portraitPicker.close()
+}
+portraitPicker.onclose=()=>{
+ if(profileMode)queueProfileSave(0)
+ profileMode=false
+ portraitPicker.classList.remove('editing')
+ markAvatar(chosenAvatar)
+}
+let profileSaveTimer,desiredProfile,savingProfile=false
+profileName.maxLength=12
+profileName.oninput=()=>queueProfileSave(250)
+profileName.onblur=()=>{if(profileMode)queueProfileSave(0)}
+profileName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();queueProfileSave(0)}}
+function queueProfileSave(delay){
+ const name=profileName.value.trim(),avatar=pendingAvatar
+ if(!name||[...name].length>12){profileError.textContent='Ник от 1 до 12 символов';return}
+ profileError.textContent=''
+ desiredProfile={name,avatar,key:net.key}
+ clearTimeout(profileSaveTimer)
+ profileSaveTimer=setTimeout(saveProfileChanges,delay)
+}
+async function saveProfileChanges(){
+ if(!desiredProfile||savingProfile)return
+ const draft=desiredProfile
+ if(net.key!==draft.key||net.state?.state!=='WAITING'){desiredProfile=null;return}
+ if(net.busy||!net.online){profileSaveTimer=setTimeout(saveProfileChanges,250);return}
+ const me=net.state.players.find(p=>p.id===net.state.me)
+ if(me?.name===draft.name&&me.avatar===draft.avatar){desiredProfile=null;return}
+ desiredProfile=null
+ savingProfile=true
+ try{
+  await net.send('PROFILE',{name:draft.name,avatar:draft.avatar})
+  const saved=net.state?.players.find(p=>p.id===net.state.me)
+  if(net.key===draft.key&&saved?.name===draft.name&&saved.avatar===draft.avatar){
+   localStorage.orbitNickname=sessionStorage.playerName=byId('nickname').value=draft.name
+   localStorage.setItem('orbitAvatar',String(draft.avatar))
+   chosenAvatar=draft.avatar
+  }else if(!desiredProfile&&net.key===draft.key){
+   if(!net.online)desiredProfile=draft
+   else profileError.textContent=byId('notice').textContent||'Попробуйте ещё раз'
+  }
+ }finally{
+  savingProfile=false
+  if(desiredProfile)profileSaveTimer=setTimeout(saveProfileChanges,250)
+ }
+}

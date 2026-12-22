@@ -1,0 +1,456 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {randomBytes}=require('node:crypto')
+const {Rooms,transition}=require('./rooms.cjs')
+const server=require('./server.cjs')
+function fixture(factory){
+ const service=new Rooms(factory)
+ // Scripted move scenarios use seat zero as their starting point.
+ if(!factory){
+  const deal=service.factory
+  service.factory=r=>({...deal({...r,players:[...r.players]}),turn:0})
+ }
+ const keys=Array.from({length:5},()=>randomBytes(32).toString('hex'))
+ const send=(i,action,extra={})=>service.handle({action,key:keys[i],name:'P'+i,request:randomBytes(16).toString('hex'),rev:r?.rev,settingsVersion:r?.settingsVersion||0,...extra})
+ let r
+ const first=send(0,'CREATE')
+ r=service.rooms.get(first.code)
+ const join=i=>send(i,'JOIN',{code:r.code})
+ const ready=i=>send(i,'READY',{ready:true})
+ const start=()=>{join(1);ready(0);ready(1);return send(0,'START')}
+ const loaded=i=>send(i,'LOADED',{session:r.game.id})
+ return {service,r,keys,send,join,ready,start,loaded,first}
+}
+test('01 create and retry',()=>{
+ const {send,first}=fixture()
+ assert.equal(first.state,'WAITING')
+ assert.equal(send(0,'CREATE').id,first.id)
+ assert.match(first.code,/^[A-F0-9]{6}$/)
+})
+test('02 join',()=>assert.equal(fixture().join(1).players.length,2))
+test('03 missing and invalid code',()=>{
+ const {send,r}=fixture()
+ for(const code of ['xyz',r.code==='ABC000'?'000000':'ABC000'])assert.throws(()=>send(1,'JOIN',{code}))
+})
+test('04 full',()=>{
+ const {join}=fixture()
+ join(1);join(2);join(3)
+ assert.throws(()=>join(4),/места/)
+})
+test('05 duplicate',()=>{
+ const {join}=fixture()
+ assert.equal(join(1).me,join(1).me)
+ assert.equal(join(1).players.length,2)
+})
+test('06 ready and settings',()=>{
+ const {r,send,join,ready}=fixture()
+ join(1);ready(1)
+ assert.equal(r.players[1].ready,true)
+ assert.throws(()=>send(1,'SETTINGS',{settings:r.settings}))
+ assert.throws(()=>send(0,'SETTINGS',{settings:{...r.settings,max:1}}))
+ send(0,'SETTINGS',{settings:{...r.settings,public:true}})
+ assert.equal(send(1,'SYNC').players[1].ready,false)
+ assert.equal(send(1,'LIST').rooms.length,1)
+})
+test('07 start permission',()=>{
+ const {join,send}=fixture();join(1)
+ assert.throws(()=>send(1,'START'),/ведущий/)
+})
+test('08 minimum',()=>assert.throws(()=>fixture().send(0,'START'),/Недостаточно/))
+test('09 not ready',()=>{
+ const {join,send}=fixture();join(1)
+ assert.throws(()=>send(0,'START'),/готовы/)
+})
+test('10 start, hidden hands, move and replay',()=>{
+ const {send,start,loaded,r}=fixture()
+ start();assert.equal(loaded(0).state,'STARTING')
+ const b=loaded(1),a=send(0,'SYNC')
+ assert.equal(b.state,'IN_PROGRESS')
+ assert.equal(a.game.start,b.game.start)
+ assert.equal(a.game.id,b.game.id)
+ assert.deepEqual(a.game.top,b.game.top)
+ assert.equal(a.game.hands,undefined)
+ assert.equal(r.game.deck.length,119)
+ assert.equal([...r.game.deck,...r.game.hands.flat()].filter(c=>c.v==='swap').length,2)
+ const move={draw:true,move:0,session:a.game.id,request:'a'.repeat(32)}
+ assert.throws(()=>send(1,'MOVE',move))
+ send(0,'MOVE',move);send(0,'MOVE',move)
+ assert.equal(r.game.hands[0].length,9)
+ assert.equal(send(1,'SYNC').game.turn,1)
+})
+test('11 duplicate start and membership lock',()=>{
+ const {start,send,loaded,ready,join}=fixture();start()
+ assert.throws(()=>send(0,'START'));assert.throws(()=>ready(1))
+ assert.throws(()=>join(2));loaded(0);loaded(1)
+ assert.throws(()=>send(0,'START'))
+})
+test('12 disconnect during preparation',()=>{
+ const {service,r,start}=fixture();start()
+ r.players[0].seen-=11000
+ service.tick()
+ assert.equal(r.state,'WAITING')
+ assert.equal(r.players[0].online,false)
+})
+test('13 reconnect preserves identity',()=>{
+ const {service,r,join,send}=fixture();const p=join(1)
+ r.players[1].seen-=12000;service.tick()
+ assert.equal(send(1,'SYNC').me,p.me)
+ assert.ok(r.players[1].online)
+})
+test('14 host leaves',()=>{
+ const {join,send,r}=fixture();join(1);send(0,'LEAVE')
+ assert.equal(r.players.length,1)
+ assert.equal(send(1,'SYNC').players[0].host,true)
+})
+test('15 ownership on timeout',()=>{
+ const {join,service,r}=fixture();const p=join(1)
+ r.players[0].seen-=47000;service.tick()
+ assert.equal(r.players[0].id,p.me)
+})
+test('16 close and cleanup',()=>{
+ const {send,r,service}=fixture();send(0,'LEAVE')
+ assert.equal(r.state,'CLOSED');assert.equal(service.rooms.size,0)
+ assert.throws(()=>transition(r,'WAITING'))
+})
+test('17 HTTP concurrent start, loading and sync',async t=>{
+ const app=server()
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
+ t.after(()=>app.close())
+ const keys=[0,1].map(()=>randomBytes(32).toString('hex'))
+ async function call(i,action,extra={}){
+  const res=await fetch('http://127.0.0.1:'+app.address().port+'/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Test'+i,key:keys[i],action,request:randomBytes(16).toString('hex'),...extra})})
+  return res.json()
+ }
+ const {code}=await call(0,'CREATE')
+ await call(1,'JOIN',{code})
+ await Promise.all(keys.map((_,i)=>call(i,'READY',{ready:true,settingsVersion:0})))
+ const {rev}=await call(0,'SYNC')
+ const results=await Promise.all([call(0,'START',{rev}),call(0,'START',{rev})])
+ assert.equal(results.filter(r=>r.error).length,1)
+ const session=results.find(r=>r.game).game.id
+ await Promise.all(keys.map((_,i)=>call(i,'LOADED',{session})))
+ const [a,b]=await Promise.all([call(0,'SYNC'),call(1,'SYNC')])
+ assert.equal(a.state,'IN_PROGRESS')
+ assert.equal(a.game.start,b.game.start)
+ assert.equal(a.rev,b.rev)
+ assert.deepEqual(a.players,b.players)
+ assert.deepEqual(a.game.counts,b.game.counts)
+})
+test('18 session creation fails',()=>{
+ const result=fixture(()=>{throw Error()}).start()
+ assert.equal(result.event,'GAME_START_FAILED')
+ assert.equal(result.state,'WAITING')
+})
+test('19 loading timeout',()=>{
+ const {r,start,service}=fixture();start();r.deadline=0;service.tick()
+ assert.equal(r.state,'WAITING');assert.equal(r.game,null)
+})
+test('20 kick and resource error',()=>{
+ const {r,join,send,ready}=fixture();const p=join(1)
+ send(0,'KICK',{player:p.me})
+ assert.ok(send(1,'SYNC').left)
+ join(2);ready(0);ready(2);send(0,'START')
+ send(2,'FAILED',{session:r.game.id})
+ assert.equal(r.state,'WAITING')
+})
+test('21 four players complete match and rematch',()=>{
+ const {send,join,ready,r,loaded}=fixture()
+ for(let i=1;i<4;i++)join(i)
+ for(let i=0;i<4;i++)ready(i)
+ const session=send(0,'START').game.id
+ for(let i=0;i<4;i++)loaded(i)
+ for(let i=0;i<1000&&r.state==='IN_PROGRESS';i++){
+  const g=send(r.game.turn,'SYNC').game
+  const index=g.hand.findIndex(c=>c.legal)
+  send(g.turn,'MOVE',{session,move:g.move,index,target:(g.turn+1)%4,color:i%4,draw:index<0})
+  assert.equal(r.game.deck.length+r.game.pile.length+r.game.hands.reduce((s,h)=>s+h.length,0),136)
+ }
+ assert.equal(r.state,'FINISHED')
+ send(0,'RESET')
+ for(let i=0;i<4;i++)ready(i)
+ assert.notEqual(send(0,'START').game.id,session)
+})
+test('22 lost connection pauses and resumes current match',()=>{
+ const {service,r,start,send,loaded}=fixture()
+ start();loaded(0);loaded(1)
+ const d={session:r.game.id,move:0,draw:true}
+ r.players[1].seen-=12000;service.tick()
+ assert.throws(()=>send(0,'MOVE',d),/переподключения/)
+ send(1,'SYNC');send(0,'MOVE',d)
+ assert.equal(r.game.move,1)
+})
+test('23 private room, stale edits, classic mode and 5-card hands',()=>{
+ const {send,ready,join,r}=fixture()
+ assert.deepEqual(send(0,'LIST').rooms,[])
+ const settings={...r.settings,mode:'classic',cards:8}
+ const rev=r.rev
+ join(1)
+ assert.throws(()=>send(0,'SETTINGS',{settings,rev}))
+ send(0,'SETTINGS',{settings})
+ ready(0);ready(1)
+ assert.deepEqual(send(0,'START').game.counts,[8,8])
+})
+
+const card=(v='5',c=2)=>({v,c})
+function scenario(hands,color=0,dir=1){
+ const {send,join,ready,r,loaded}=fixture()
+ hands.slice(1).forEach((_,i)=>join(i+1))
+ hands.forEach((_,i)=>ready(i))
+ const session=send(0,'START').game.id
+ hands.forEach((_,i)=>loaded(i))
+ const g=r.game
+ Object.assign(g,{hands,color,dir,pile:[card('1',color)]})
+ return {g,send,play:()=>send(g.turn,'MOVE',{session,move:g.move,index:0,color:2}),sync:i=>send(i,'SYNC').game}
+}
+test('UFO reverse tie and own minimum',()=>{
+ for(const size of [1,3]){
+  const h=[[card('ufo',1),...Array.from({length:size},()=>card())],[card()],[card()]]
+  scenario(h,1,-1).play()
+  assert.deepEqual(h.map(a=>a.length),[size,1,size===1?1:3])
+ }
+})
+test('comet ignores shields, protects red symbols and sender',()=>{
+ const h=[[card('comet',0),card()],[card('shield',4)],[card('⇄',0)],[card('+4',4)]]
+ scenario(h).play()
+ assert.deepEqual(h.map(a=>a.length),[1,3,1,3])
+})
+test('eye private until discarded',()=>{
+ const {play,sync}=scenario([[card('eye',4),card()],[card()],[card()]])
+ play()
+ assert.deepEqual(sync(0).revealed,[[],[card()],[card()]])
+ assert.deepEqual(sync(2).revealed,[[],[],[]])
+ assert.ok(!JSON.stringify(sync(1)).includes('viewers'))
+ play()
+ assert.deepEqual(sync(0).revealed[1],[])
+})
+test('stack 10 reflected to last attacker then countershield forces automatic draw',()=>{
+ const plus=()=>card('+2',0),shield=()=>card('shield',4)
+ const {play,g}=scenario([[plus(),shield(),card()],[plus(),shield(),card()],[card('+4',4),card()],[plus(),shield(),card()]])
+ for(let i=0;i<4;i++)play()
+ assert.equal(g.debt,10)
+ play()
+ assert.equal(g.turn,3)
+ play()
+ assert.equal(g.hands[0].length,11)
+ assert.equal(g.debt,0)
+ assert.equal(g.turn,1)
+})
+test('automatic draw when no counter',()=>{
+ for(const n of [2,4]){
+  const {play,g}=scenario([[card('+'+n,n===4?4:0),card()],[card('eye',4),card('⇄',0)]])
+  play()
+  assert.equal(g.hands[1].length,2+n)
+  assert.equal(g.turn,0)
+ }
+})
+
+test('legacy rooms start with eight cards without recreating the lobby',()=>{
+ for(const cards of [5,7]){
+  const {start,r}=fixture()
+  r.settings.cards=cards
+  const result=start()
+  assert.deepEqual(result.game.counts,[8,8])
+  assert.equal(result.settings.cards,8)
+ }
+})
+
+test('UFO draw preserves next turn and allows immediate play',()=>{
+ for(const dir of [1,-1]){
+  const next=dir===1?1:2
+  const {g,play}=scenario([[card('ufo',1),card(),card()],[card('3',1)],[card('4',1)]],1,dir)
+  play()
+  assert.equal(g.hands[next].length,3)
+  assert.equal(g.turn,next)
+  assert.equal(g.debt,0)
+  play()
+  assert.equal(g.hands[next].length,2)
+  assert.equal(g.move,2)
+ }
+})
+
+test('same room automatically deals once during the blast',()=>{
+ const f=fixture()
+ f.start();f.loaded(0);f.loaded(1)
+ const {r,send}=f
+ const finished=r.game.id,code=r.code
+ r.game.hands[0]=[card('1',r.game.color)]
+ send(0,'MOVE',{session:finished,index:0,move:0})
+ assert.equal(send(0,'SYNC',{finished}).state,'IN_PROGRESS')
+ const next=send(1,'SYNC',{finished})
+ assert.equal(next.state,'IN_PROGRESS')
+ assert.equal(next.code,code)
+ assert.notEqual(next.game.id,finished)
+ assert.deepEqual(next.game.counts,[8,8])
+ assert.equal(send(0,'SYNC',{finished}).game.id,next.game.id)
+})
+
+test('winner can rename one opponent for one round only',()=>{
+ const {r,start,loaded,send}=fixture()
+ start();loaded(0);loaded(1)
+ function finish(){
+  const finished=r.game.id
+  r.game.hands[0]=[card('1',r.game.color)]
+  send(0,'MOVE',{session:finished,index:0,move:0})
+  return send(0,'SYNC',{finished})
+ }
+ const next=finish()
+ const data={session:next.game.id,player:r.players[1].id,name:'Марс'}
+ assert.throws(()=>send(1,'RENAME',{...data,player:r.players[0].id}))
+ assert.throws(()=>send(0,'RENAME',{...data,player:r.players[0].id}))
+ assert.throws(()=>send(0,'RENAME',{...data,name:'P0'}))
+ send(0,'RENAME',data)
+ assert.equal(send(1,'SYNC').players[1].name,'Марс')
+ assert.throws(()=>send(0,'RENAME',{...data,name:'Юпитер'}))
+ assert.equal(finish().players[1].name,'P1')
+ assert.throws(()=>send(0,'RENAME',data))
+})
+
+test('timed table draws once on timeout and advances the turn',()=>{
+ const {service,r,send,start,loaded}=fixture()
+ send(0,'SETTINGS',{settings:{...r.settings,timing:'on',view:'2d'}})
+ start();loaded(0);loaded(1)
+ assert.equal(r.settings.view,'2d')
+ assert.ok(r.game.until>r.game.start)
+ r.game.until=Date.now()-1
+ service.tick();service.tick()
+ assert.equal(r.game.move,1)
+ assert.equal(r.game.turn,1)
+ assert.equal(r.game.hands[0].length,9)
+})
+
+test('random opening seat is shared by all clients',()=>{
+ const {service,r,start,loaded,send}=fixture()
+ service.factory=new Rooms().factory
+ start();loaded(0);loaded(1)
+ const first=r.game.turn
+ assert.ok([0,1].includes(first))
+ for(const seat of [0,1])assert.equal(send(seat,'SYNC').game.turn,first)
+ assert.throws(()=>send(1-first,'MOVE',{session:r.game.id,move:0,draw:true}))
+ send(first,'MOVE',{session:r.game.id,move:0,draw:true})
+ assert.equal(r.game.turn,1-first)
+})
+
+test('blind swap and target validation',()=>{
+ const {g,send,sync}=scenario([[card('swap',4),card('6')],[card('3')],[card('1'),card('2')]])
+ const move={session:g.id,index:0,color:3,move:0}
+ for(const target of [0,-1,3,undefined])assert.throws(()=>send(0,'MOVE',{...move,target}))
+ send(0,'MOVE',{...move,target:2})
+ assert.deepEqual(sync(0).hand.map(c=>c.v),['1','2'])
+ assert.deepEqual(sync(2).hand.map(c=>c.v),['6'])
+ assert.equal(sync(1).swap,2)
+ assert.equal(g.turn,1)
+})
+test('new deal without animation acknowledgement',()=>{
+ const {g,send}=scenario([[card('swap',4)],[card()]])
+ send(0,'MOVE',{session:g.id,index:0,color:2,move:0})
+ g.restartAt=Date.now()-1
+ const next=send(1,'SYNC')
+ assert.notEqual(next.game.id,g.id)
+ assert.deepEqual(next.game.counts,[8,8])
+})
+
+test('full public lobby remains listed during play and only the same seat can return',()=>{
+ const {r,send,join,ready,loaded,service}=fixture()
+ send(0,'SETTINGS',{settings:{...r.settings,max:2,public:true}})
+ const guest=join(1)
+ assert.equal(send(2,'LIST').rooms[0].state,'WAITING')
+ ready(0);ready(1);send(0,'START');loaded(0);loaded(1)
+ const before=send(1,'SYNC')
+ r.players[1].seen-=120000;service.tick()
+ const list=send(2,'LIST').rooms
+ assert.deepEqual(list,[{code:r.code,name:'P0',n:2,max:2,state:'IN_PROGRESS'}])
+ assert.throws(()=>send(2,'JOIN',{name:'P1',code:r.code}))
+ const after=send(1,'SYNC')
+ assert.equal(after.me,guest.me)
+ assert.equal(after.game.id,before.game.id)
+ assert.deepEqual(after.game.hand,before.game.hand)
+ assert.ok(after.players.every(p=>p.online))
+})
+
+test('Jesus redistributes even when played last, clears sight and draws only the shortfall',()=>{
+ for(const n of [2,3,4]){
+  for(let extra=0;extra<n;extra++){
+   const h=Array.from({length:n},()=>[card(),card()])
+   h[0]=[card('jesus',4)]
+   for(let i=0;i<extra;i++)h[1].push(card())
+   h[1][0].viewers=[0]
+   const {g,play,sync}=scenario(h)
+   const total=2*(n-1)+extra, size=Math.ceil(total/n), before=g.deck.length
+   play()
+   const state=sync(0)
+   assert.equal(state.redealt,true)
+   assert.deepEqual(state.counts,Array(n).fill(size))
+   assert.equal(g.deck.length,before-(n*size-total))
+   assert.ok(state.revealed.every(h=>!h.length))
+   assert.equal(state.top.v,'jesus')
+   assert.equal(g.turn,1)
+  }
+ }
+})
+test('Jesus single copy and empty draw pile',()=>{
+ const rules=require('./dist/orbit.js')
+ assert.equal(rules.extras().filter(c=>c.v==='jesus').length,1)
+ const {g,play}=scenario([[card('jesus',4),card()],[card(),card()]])
+ g.deck=[]
+ play()
+ assert.deepEqual(g.hands.map(h=>h.length),[2,2])
+ assert.equal(g.pile.length,1)
+})
+
+test('snap halves each remaining hand and protects single cards',()=>{
+ const rules=require('./dist/orbit.js')
+ assert.equal(rules.extras().filter(c=>c.v==='snap').length,1)
+ const h=[4,5,1,2].map(n=>Array.from({length:n},()=>card()))
+ h[0].unshift(card('snap',4))
+ const {g,play,sync}=scenario(h)
+ play()
+ assert.deepEqual(g.hands.map(h=>h.length),[2,3,1,1])
+ assert.equal(g.pile.at(-1).v,'snap')
+ assert.equal(g.pile.length,7)
+ assert.deepEqual(sync(2).snapped,[])
+ assert.equal(sync(0).snapped.length,2)
+})
+
+test('no video cards in the deck',()=>assert.ok(!require('./dist/orbit.js').extras().some(c=>c.v==='tiktok')))
+
+test('only the disconnected seat can resume its own lobby',()=>{
+ const {service,r,keys,send,join}=fixture()
+ send(0,'SETTINGS',{settings:{...r.settings,public:true}})
+ const guest=join(1)
+ const list=i=>send(2,'LIST',{seatKey:keys[i]}).resumeCode
+ assert.equal(list(1),null)
+ r.players[1].seen-=11000
+ service.tick()
+ assert.equal(list(2),null)
+ assert.equal(list(0),null)
+ assert.equal(list(1),r.code)
+ assert.throws(()=>send(2,'SYNC',{resumeCode:r.code}))
+ assert.throws(()=>send(1,'SYNC',{resumeCode:'000000'}))
+ assert.equal(send(1,'SYNC',{resumeCode:r.code}).me,guest.me)
+ assert.equal(list(1),null)
+ send(1,'LEAVE')
+ assert.equal(list(1),null)
+})
+
+test('shared circular order changes on rematch without changing host or hands',()=>{
+ const {service,r,send,join,ready,loaded}=fixture()
+ service.factory=new Rooms().factory
+ for(let i=1;i<4;i++)join(i)
+ for(let i=0;i<4;i++)ready(i)
+ send(0,'START')
+ for(let i=0;i<4;i++)loaded(i)
+ const before=r.players.map(p=>p.id)
+ const session=r.game.id
+ r.game.turn=0
+ r.game.hands[0]=[card('5',r.game.color)]
+ send(0,'MOVE',{session,index:0,move:0})
+ const next=send(0,'SYNC',{finished:session})
+ assert.equal(next.players[0].id,before[0])
+ assert.notDeepEqual(next.players.map(p=>p.id),before)
+ for(let i=0;i<4;i++){
+  const view=send(i,'SYNC')
+  assert.deepEqual(view.players,next.players)
+  const seat=view.players.findIndex(p=>p.id===view.me)
+  assert.deepEqual(view.game.hand.map(c=>c.v),r.game.hands[seat].map(c=>c.v))
+ }
+})

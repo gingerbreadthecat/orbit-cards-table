@@ -1,0 +1,23 @@
+{
+  "name": "orbit-cards-table",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test shared.test.cjs rooms.test.cjs",
+    "measure": "node checks.mjs measure",
+    "test:fx": "node checks.mjs fx",
+    "test:audio": "node checks.mjs audio",
+    "test:browser": "node checks.mjs all",
+    "atlas": "node checks.mjs atlas"
+  },
+  "dependencies": {
+    "pixi.js": "^8.16.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "playwright-core": "^1.56.0",
+    "prettier": "^3.6.2"
+  }
+}

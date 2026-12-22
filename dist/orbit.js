@@ -1,0 +1,60 @@
+const orbitRules={
+ extras(){
+  return [[1,'ufo',8],[0,'comet',8],[4,'eye',4],[4,'shield',4],[4,'swap',2],[4,'jesus',1],[4,'snap',1]].flatMap(([c,v,n])=>Array.from({length:n},()=>({c,v})))
+ },
+ snap(hands,pile,pick){
+  return hands.map(hand=>{
+   const indices=hand.map((_,i)=>i)
+   const removed=[]
+   for(let n=Math.floor(hand.length/2);n>0;n--){
+    const i=pick(hand.length)
+    removed.push(indices.splice(i,1)[0])
+    const [card]=hand.splice(i,1)
+    delete card.viewers
+    pile.unshift(card)
+   }
+   return removed
+  })
+ },
+ redeal(hands,deck,pile,shuffle){
+  const pool=hands.flat()
+  const n=hands.length
+  while(pool.length%n){
+   if(!deck.length)deck.push(...shuffle(pile.splice(0,pile.length-1)))
+   if(!deck.length)break
+   pool.push(deck.pop())
+  }
+  for(const card of pool)delete card.viewers
+  shuffle(pool)
+  // If every available card is in play, return the indivisible remainder.
+  deck.push(...pool.splice(pool.length-pool.length%n))
+  const size=pool.length/n
+  for(const hand of hands)hand.splice(0,hand.length,...pool.splice(0,size))
+ },
+ swap(hands,a,b){
+  for(const i of [a,b])for(const card of hands[i])delete card.viewers
+  ;[hands[a],hands[b]]=[hands[b],hands[a]]
+ },
+ targets(hands,player,dir,value){
+  const n=hands.length
+  const others=Array.from({length:n-1},(_,i)=>(player+dir*(i+1)+n)%n)
+  if(value==='comet')return others.filter(i=>!hands[i].some(c=>c.c===0))
+  if(value!=='ufo')return []
+  const min=Math.min(...hands.map(h=>h.length))
+  if(hands[player].length===min)return []
+  return [others.find(i=>hands[i].length===min)]
+ },
+ reveal(hands,player,pick){
+  hands.forEach((h,i)=>{
+   if(i===player||!h.length)return
+   const c=h[pick(h.length)]
+   c.viewers??=[]
+   if(!c.viewers.includes(player))c.viewers.push(player)
+  })
+ },
+ visible(hand,i){return hand.filter(c=>c?.viewers?.includes(i)).map(({c,v})=>({c,v}))},
+ counter(debt,top,v,stack){
+  return v==='shield'||(stack&&top!=='shield'&&['+2','+4'].includes(v))
+ }
+}
+if(typeof module!=='undefined')module.exports=orbitRules

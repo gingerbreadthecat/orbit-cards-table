@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="menu-travel.css"><link rel="license" href="music-credits.html"><title>Орбита</title>
+<link rel="stylesheet" href="board.css"><link rel="stylesheet" href="room.css">
+<div id="wall" aria-hidden="true"></div>
+<canvas id="space" aria-hidden="true"></canvas>
+<div id="shell">
+<div id="network" role="status">Подключаемся…</div>
+<div id="notice" role="alert"></div>
+<section id="panel">
+<div id="entry">
+<a href="index.html" aria-label="Главное меню" id="backHome"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7L11 17L21 27"/></svg></a>
+
+<input aria-label="Имя игрока" id="nickname" maxlength="12" autocomplete="nickname" placeholder="Ваше имя">
+<button id="create">Создать лобби</button>
+<div class="divider" aria-hidden="true"></div><form id="joinForm" novalidate><input aria-label="Код лобби" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Код лобби" required><button>Подключиться</button></form>
+<div class="publicSection"><button type="button" id="openRooms" aria-controls="list" aria-expanded="false">Открытые лобби</button><div id="list" hidden></div></div>
+</div>
+<div id="lobby" hidden>
+<button id="leave">← Выйти</button>
+<button id="copy"><span id="title"></span> ⧉</button>
+
+<fieldset id="options" aria-label="Настройки лобби">
+<button data-key="view" data-choice="3d"><span class="sample"><i>✦</i><i>2</i></span>3D</button>
+<button data-key="view" data-choice="2d"><span class="sample"><i>✦</i><i>2</i></span>2D</button>
+<label hidden>Режим<select id="mode"><option value="stack">Перевод штрафа</option><option value="classic">Классика</option></select></label>
+<label hidden>Тип стола<select id="view"><option value="3d">3D</option><option value="2d">2D</option></select></label>
+<div class="seats timerTiles" role="group" aria-label="Время хода"><span>Время хода</span><button data-key="timing" data-choice="off" title="Без времени" aria-label="Без времени">∞</button><button data-key="timing" data-choice="on" title="45 секунд на ход">45 с</button></div><label hidden>Время<select id="timing"><option value="off">Без времени</option><option value="on">45 с на ход</option></select></label>
+<label hidden>Игроков<select id="max"><option>2</option><option>3</option><option selected>4</option></select></label><div class="seats" role="group" aria-label="Игроков"><span>Игроков</span><button type="button" data-key="max" data-choice="2">2</button><button type="button" data-key="max" data-choice="3">3</button><button type="button" data-key="max" data-choice="4">4</button></div>
+<div class="seats modeTiles" role="group" aria-label="Переводной"><span>Переводной</span><button data-key="mode" data-choice="stack">Да</button><button data-key="mode" data-choice="classic">Нет</button></div>
+
+<div class="seats accessTiles" role="group" aria-label="Лобби"><span>Лобби</span><button type="button" data-key="public" data-choice="true">Открытое</button><button type="button" data-key="public" data-choice="false">Закрытое</button></div><input id="public" type="hidden" value="false">
+<input id="min" type="hidden"><input id="cards" type="hidden" value="8">
+</fieldset>
+<button type="button" id="warmup">Тренировка</button>
+<h2 id="count"></h2><div id="members"></div>
+<p id="note"></p><p id="reason" role="status"></p>
+<div class="row"><button id="ready"></button><button id="start"></button></div>
+</div>
+</section>
+</div>
+<main id="board" hidden>
+<div id="clock"></div><button id="settings" aria-label="Меню">⚙️</button>
+<div id="players"></div><section id="table"></section>
+<p id="status" aria-live="polite"></p><section id="actions"></section>
+<section id="hand" aria-label="Карты текущего игрока"></section>
+</main>
+<dialog id="menu" aria-labelledby="pauseTitle"><h1 id="pauseTitle">Пауза</h1><form method="dialog"><button>Продолжить</button></form>
+<details id="preferences">
+ <summary>Настройки</summary>
+ <label for="sound">Общая громкость <output id="soundLevel" for="sound"></output></label>
+ <input id="sound" type="range" min="0" max="100" value="80">
+ <label for="effects">Эффекты <output id="effectsLevel" for="effects"></output></label>
+ <input id="effects" type="range" min="0" max="100" value="100">
+ <label for="music">Музыка <output id="musicLevel" for="music"></output></label>
+ <input id="music" type="range" min="0" max="100" value="2">
+</details>
+<button id="restart" hidden>Новая партия</button><button id="quit">Выйти из лобби</button></dialog>
+<script src="orbit.js"></script><script src="cards.js"></script><script defer src="wall-render.js"></script><script src="wall.js"></script><script src="space.js"></script>
+<script src="game.js"></script><script src="network.js"></script><script src="room.js"></script><script src="menu-travel.js"></script></html>
