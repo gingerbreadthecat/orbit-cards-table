@@ -1,5 +1,5 @@
 const colors=['Красный','Синий','Зелёный','Жёлтый'];
-const names={snap:'Щелчок',jesus:'Хаос',swap:'Обмен',ufo:'Призрак',comet:'Красный череп',shield:'Щит',eye:'Глаз','⊘':'Пропуск','⇄':'Разворот','✦':'Смена цвета'};
+const names={snap:'Щелчок',jesus:'Хаос',swap:'Обмен',ufo:'Фантом',comet:'Красный череп',shield:'Щит',eye:'Глаз','⊘':'Пропуск','⇄':'Разворот','✦':'Смена цвета'};
 const colorOrder=[0,3,1,2,4];
 const valueOrder=['0','1','2','3','4','5','6','7','8','9','⇄','⊘','comet','ufo','+2','✦','eye','shield','swap','jesus','snap','+4'];
 function compareCards(a,b){
@@ -45,7 +45,8 @@ function drawSeen(ctx,points,card,full){
   const sx=index%10*180,sy=Math.floor(index/10)*240
   ctx.transform((b[0]-a[0])/60,(b[1]-a[1])/60,(d[0]-a[0])/90,(d[1]-a[1])/90,a[0],a[1])
   if(card.v==='snap'){
-   if(snapImage.naturalWidth)ctx.drawImage(snapImage,0,full?15:0,full?60:24,full?60:24)
+   if(card.c===2&&greenSnapImage.naturalWidth)ctx.drawImage(greenSnapImage,0,0,60,90)
+   else if(snapImage.naturalWidth)ctx.drawImage(snapImage,0,full?15:0,full?60:24,full?60:24)
   }else if(card.v==='jesus'){
    const art=card.c===3?yellowChaosImage:card.c===2?greenChaosImage:jesusImage
    if(art.naturalWidth)ctx.drawImage(art,0,0,60,90)
@@ -221,11 +222,13 @@ yellowChaosImage.src='chaos-yellow.png'
 orbitArt.jesus='url("chaos.png")'
 const snapImage=new Image()
 snapImage.src=orbitArt.snap.slice(5,-2)
+const greenSnapImage=new Image()
+greenSnapImage.src='snap-green.png'
 const swapImage=new Image()
 swapImage.src=orbitArt.swap.slice(5,-2)
 async function orbitImpact(el,v){
  const r=el.getBoundingClientRect(),icon=document.createElement('div')
- Object.assign(icon.style,{position:'fixed',left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',translate:'-50% -50%',width:r.width+'px',aspectRatio:'1',pointerEvents:'none',zIndex:110,background:(v==='jesus'&&el.classList.contains('c3')?'url(chaos-yellow.png)':v==='jesus'&&el.classList.contains('c2')?'url(chaos-green.png)':orbitArt[v])+' center/contain no-repeat',filter:'drop-shadow(0 0 12px '+({ufo:'cyan',snap:'violet',jesus:'gold',swap:'cyan',eye:'violet',shield:'aqua',comet:'orange'})[v]+')'})
+ Object.assign(icon.style,{position:'fixed',left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',translate:'-50% -50%',width:r.width+'px',aspectRatio:'1',pointerEvents:'none',zIndex:110,background:(v==='snap'&&el.classList.contains('c2')?'url(snap-green.png)':v==='jesus'&&el.classList.contains('c3')?'url(chaos-yellow.png)':v==='jesus'&&el.classList.contains('c2')?'url(chaos-green.png)':orbitArt[v])+' center/contain no-repeat',filter:'drop-shadow(0 0 12px '+({ufo:'cyan',snap:'violet',jesus:'gold',swap:'cyan',eye:'violet',shield:'aqua',comet:'orange'})[v]+')'})
  document.body.append(icon)
  const paths={
   ufo:['scale(.5)','translate(-65%,-85%) rotate(-12deg)','translate(65%,-105%) rotate(12deg)','translateY(-240%) scale(.2)'],

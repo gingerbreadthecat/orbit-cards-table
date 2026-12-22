@@ -1060,7 +1060,7 @@ async function resolve(i,c,played=null,target=null,newHand=null){
  let notice=playerName(player)+' · '+(names[card.v]||card.v)+(card.c===4?'':' · '+colors[card.c]);
  for(const target of orbitRules.targets(hands,player,direction,card.v)){
   const taken=await drawTo(target,2);
-  if(card.v==='ufo'&&target===ahead(1)&&taken)notice='Призрак +'+taken+' · Ходит '+playerName(target);
+  if(card.v==='ufo'&&target===ahead(1)&&taken)notice='Фантом +'+taken+' · Ходит '+playerName(target);
  }
  if(penalty(card))debt+=Number(card.v);
  if(!hands[player].length){
