@@ -455,7 +455,7 @@ async function present(r){
   else if(delta<0)moveText=name+' · '+(names[card.v]||card.v)+(card.c===4?'':' · '+colors[card.c])
   else if(delta>0)moveText=name+' · добор '+delta
  }
- applyBoard(r,fresh,gain>0?'НЛО +'+gain:moveText)
+ applyBoard(r,fresh,gain>0?'Призрак +'+gain:moveText)
  displayed=r
  if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()-r.game.start<2500))await openingDeal()
  if(r.state==='IN_PROGRESS')signalTurn()

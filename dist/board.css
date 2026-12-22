@@ -470,3 +470,6 @@ main #hand{bottom:calc(var(--badge-size) + 10px);height:calc(30dvh - var(--badge
 .card.cosmic[data-value="comet"] b{width:93%}
 .card.cosmic[data-value="comet"]::before,.card.cosmic[data-value="comet"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23ffcb00' stroke='%23101020' stroke-width='5' stroke-linejoin='round' d='M50 7C26 7 11 22 11 44c0 17 10 27 21 32v14h36V76c11-5 21-15 21-32C89 22 74 7 50 7Z'/%3E%3Cpath fill='%23760013' d='M22 40q16-10 26 6-14 15-26-6m56 0q-16-10-26 6 14 15 26-6M50 57l-7 11h14zM43 77h4v13h-4zm10 0h4v13h-4z'/%3E%3C/svg%3E")}
 .card.cosmic.c2[data-value="jesus"]{background-image:url(chaos-green.png)}
+
+.card.cosmic[data-value="ufo"] b{width:93%}
+.card.cosmic[data-value="ufo"]::before,.card.cosmic[data-value="ufo"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%2300eaff' stroke='%23101020' stroke-width='5' stroke-linejoin='round' d='M50 8C27 8 15 25 15 51S7 76 8 82q12 4 22-5 5 15 20 9 10 13 22-1 8 7 20-2L85 52C85 25 73 8 50 8Z'/%3E%3Cellipse cx='36' cy='43' rx='8' ry='11' fill='%23101020'/%3E%3Cellipse cx='64' cy='43' rx='8' ry='11' fill='%23101020'/%3E%3Cpath d='M37 62Q50 76 63 62' fill='none' stroke='%23101020' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")}
