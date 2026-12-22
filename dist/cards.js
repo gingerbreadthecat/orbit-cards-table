@@ -1,5 +1,5 @@
 const colors=['Красный','Синий','Зелёный','Жёлтый'];
-const names={snap:'Щелчок',jesus:'Хаос',swap:'Обмен',ufo:'НЛО',comet:'Комета',shield:'Щит',eye:'Глаз','⊘':'Пропуск','⇄':'Разворот','✦':'Смена цвета'};
+const names={snap:'Щелчок',jesus:'Хаос',swap:'Обмен',ufo:'НЛО',comet:'Красный череп',shield:'Щит',eye:'Глаз','⊘':'Пропуск','⇄':'Разворот','✦':'Смена цвета'};
 const colorOrder=[0,3,1,2,4];
 const valueOrder=['0','1','2','3','4','5','6','7','8','9','⇄','⊘','comet','ufo','+2','✦','eye','shield','swap','jesus','snap','+4'];
 function compareCards(a,b){
@@ -205,6 +205,9 @@ for(const [v,body] of Object.entries({
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="white" stroke="#101020" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>';
  orbitArt[v]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
 }
+const redSkullImage=new Image()
+redSkullImage.src='red-skull.png'
+orbitArt.comet='url("red-skull.png")'
 const jesusImage=new Image()
 jesusImage.src='chaos.png'
 orbitArt.jesus='url("chaos.png")'
