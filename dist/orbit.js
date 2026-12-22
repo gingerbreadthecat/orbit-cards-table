@@ -1,7 +1,7 @@
 const orbitRules={
  deck(){
-  const values=['1','2','3','4','5','6','7','8','9','+2','⊘','⇄']
-  return [0,1,2,3].flatMap(c=>['0',...values,...values].map(v=>({c,v}))
+  const values=['1','2','3','4','5','6','7','8','9','⊘','⇄']
+  return [0,1,2,3].flatMap(c=>['0',...values,...values,'+2',...(c<2?['+2']:[])].map(v=>({c,v}))
    .concat([{c:4,v:'+4'},{c:4,v:'✦'}])).concat(this.extras())
  },
  legal(card,color,top,debt,stack){
@@ -9,7 +9,7 @@ const orbitRules={
   return card.c===4||card.c===color||card.v===top
  },
  extras(){
-  return [[1,'ufo',8],[0,'comet',8],[4,'eye',4],[4,'shield',4],[4,'swap',2],[4,'jesus',1],[4,'snap',1]].flatMap(([c,v,n])=>Array.from({length:n},()=>({c,v})))
+  return [[1,'ufo',6],[0,'comet',6],[4,'eye',4],[4,'shield',4],[4,'swap',2],[4,'jesus',2],[4,'snap',2]].flatMap(([c,v,n])=>Array.from({length:n},()=>({c,v})))
  },
  snap(hands,pile,pick){
   return hands.map(hand=>{

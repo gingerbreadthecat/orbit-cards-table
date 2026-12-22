@@ -70,7 +70,7 @@ test('10 start, hidden hands, move and replay',()=>{
  assert.equal(a.game.id,b.game.id)
  assert.deepEqual(a.game.top,b.game.top)
  assert.equal(a.game.hands,undefined)
- assert.equal(r.game.deck.length,119)
+ assert.equal(r.game.deck.length,115)
  assert.equal([...r.game.deck,...r.game.hands.flat()].filter(c=>c.v==='swap').length,2)
  const move={draw:true,move:0,session:a.game.id,request:'a'.repeat(32)}
  assert.throws(()=>send(1,'MOVE',move))
@@ -163,7 +163,7 @@ test('21 four players complete match and rematch',()=>{
   const g=send(r.game.turn,'SYNC').game
   const index=g.hand.findIndex(c=>c.legal)
   send(g.turn,'MOVE',{session,move:g.move,index,target:(g.turn+1)%4,color:i%4,draw:index<0})
-  assert.equal(r.game.deck.length+r.game.pile.length+r.game.hands.reduce((s,h)=>s+h.length,0),136)
+  assert.equal(r.game.deck.length+r.game.pile.length+r.game.hands.reduce((s,h)=>s+h.length,0),132)
  }
  assert.equal(r.state,'FINISHED')
  send(0,'RESET')
@@ -387,9 +387,9 @@ test('Jesus redistributes even when played last, clears sight and draws only the
   }
  }
 })
-test('Jesus single copy and empty draw pile',()=>{
+test('Jesus two copies and empty draw pile',()=>{
  const rules=require('./dist/orbit.js')
- assert.equal(rules.extras().filter(c=>c.v==='jesus').length,1)
+ assert.equal(rules.extras().filter(c=>c.v==='jesus').length,2)
  const {g,play}=scenario([[card('jesus',4),card()],[card(),card()]])
  g.deck=[]
  play()
@@ -399,7 +399,7 @@ test('Jesus single copy and empty draw pile',()=>{
 
 test('snap halves each remaining hand and protects single cards',()=>{
  const rules=require('./dist/orbit.js')
- assert.equal(rules.extras().filter(c=>c.v==='snap').length,1)
+ assert.equal(rules.extras().filter(c=>c.v==='snap').length,2)
  const h=[4,5,1,2].map(n=>Array.from({length:n},()=>card()))
  h[0].unshift(card('snap',4))
  const {g,play,sync}=scenario(h)
