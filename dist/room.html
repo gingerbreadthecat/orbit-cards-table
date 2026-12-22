@@ -10,16 +10,32 @@
 <section id="panel">
 <div id="entry">
 <a href="index.html" aria-label="Главное меню" id="backHome"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7L11 17L21 27"/></svg></a>
-
+<div class="profilePill">
+<button type="button" id="profileAvatar" aria-label="Выбрать аватар"></button>
 <input aria-label="Имя игрока" id="nickname" maxlength="12" autocomplete="nickname" placeholder="Ваше имя">
-<button id="create">Создать лобби</button>
-<div class="divider" aria-hidden="true"></div><form id="joinForm" novalidate><input aria-label="Код лобби" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Код лобби" required><button>Подключиться</button></form>
-<div class="publicSection"><button type="button" id="openRooms" aria-controls="list" aria-expanded="false">Открытые лобби</button><div id="list" hidden></div></div>
+<button type="button" id="profileEdit" aria-label="Изменить имя"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+</div>
+<div class="menuGrid">
+<div class="menuSide">
+<div class="createCard"><button type="button" id="create"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Создать лобби</span></button></div>
+<div class="joinCard" aria-labelledby="joinTitle">
+<h2 id="joinTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>Подключиться по коду</h2>
+<form id="joinForm" novalidate><input aria-label="Код лобби" id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Введите код" required><button type="submit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Подключиться</span></button></form>
+</div>
+</div>
+<div class="publicSection" aria-labelledby="openRoomsLabel">
+<div class="sectionHead"><h2 id="openRoomsLabel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12h.01"/><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.5 5.5a9 9 0 0 0 0 13"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Открытые лобби</h2><button type="button" id="refreshRooms" aria-label="Обновить список лобби"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
+<div id="list" aria-live="polite"></div>
+</div>
+</div>
 </div>
 <div id="lobby" hidden>
+<div class="lobbyHead">
 <button id="leave">← Выйти</button>
 <button id="copy" aria-label="Скопировать код лобби"><span id="title"></span> ⧉</button>
-
+</div>
+<div class="lobbyBody">
+<div class="lobbySettings">
 <fieldset id="options" aria-label="Настройки лобби">
 <button data-key="view" data-choice="3d"><span class="sample"><i>✦</i><i>2</i></span>3D</button>
 <button data-key="view" data-choice="2d"><span class="sample"><i>✦</i><i>2</i></span>2D</button>
@@ -33,9 +49,14 @@
 <input id="min" type="hidden"><input id="cards" type="hidden" value="8">
 </fieldset>
 <button type="button" id="warmup">Тренировка</button>
-<h2 id="count" hidden></h2><div id="members"></div>
-<p id="note" hidden></p><p id="reason" role="status"></p>
+<p id="note"></p>
+</div>
+<div class="lobbyPlayers">
+<h2 id="count"></h2><div id="members"></div>
+<p id="reason" role="status"></p>
 <div class="row"><button id="ready"></button><button id="start"></button></div>
+</div>
+</div>
 </div>
 </section>
 </div>
@@ -50,10 +71,12 @@
  <summary>Настройки</summary>
  <label for="sound">Общая громкость <output id="soundLevel" for="sound"></output></label>
  <input id="sound" type="range" min="0" max="100" value="80">
+ <label for="effects">Эффекты <output id="effectsLevel" for="effects"></output></label>
+ <input id="effects" type="range" min="0" max="100" value="100">
  <label for="music">Музыка <output id="musicLevel" for="music"></output></label>
  <input id="music" type="range" min="0" max="100" value="2">
 <small>In Your Arms · <a style="all:revert;color:white" href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500042" target="_blank" rel="noopener">Kevin MacLeod</a> · <a style="all:revert;color:white" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
 </details>
 <button id="restart" hidden>Новая партия</button><button id="quit">Выйти из лобби</button></dialog>
-<script src="orbit.js"></script><script src="cards.js"></script><script defer src="wall-render.js"></script><script src="wall.js"></script><script src="space.js"></script>
+<script src="orbit.js"></script><script src="cards.js"></script><script src="wall.js"></script><script src="space.js"></script>
 <script src="game.js"></script><script src="network.js"></script><script src="room.js"></script><script src="menu-travel.js"></script></html>

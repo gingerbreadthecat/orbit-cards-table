@@ -1,75 +1,82 @@
 (()=>{
- const board=document.getElementById('board')
- const outer=document.getElementById('wall');const wall=document.createElement('div');wall.style.cssText='position:absolute;inset:0';outer.append(wall);const tiles=new Map()
- const cards=['0comet','1ufo','3⇄','27','4shield','1+2','0⊘','4eye','25','32','0+2','4✦','18','2⇄','3⊘','4+4','03','19','2+2','36']
- let x=0,y=0,last=0,angle=.4,target=.4,change=0,cols,rows,w,h,prev=''
- try{const saved=JSON.parse(sessionStorage.orbitWallState||'null');if(saved){x=saved.x;y=saved.y;angle=saved.angle;target=angle}}catch{}
- let flight=null;window.isFlying=()=>!!flight
- wall.style.willChange="transform"
- function fill(){
-  const left=Math.floor(x/w)-2,top=Math.floor(y/h)-2
-  const key=left+','+top
-  if(prev===key)return
-  prev=key
-  for(const [id,t] of tiles)if(t.i<left||t.i>=left+cols||t.j<top||t.j>=top+rows){t.el.remove();tiles.delete(id)}
-  for(let j=top;j<top+rows;j++)for(let i=left;i<left+cols;i++){
-   const id=i+','+j
-   if(tiles.has(id))continue
-   let hash=Math.imul(i,374761393)^Math.imul(j,668265263)
-   hash=Math.imul(hash^(hash>>>13),1274126177)
-   const card=cards[((hash^(hash>>>16))>>>0)%cards.length]
-   const el=document.createElement('div')
-   face(el,{c:+card[0],v:card.slice(1)})
-   el.style.left=(i+(j&1)*.5)*w+'px'
-   el.style.top=j*h+'px'
-   wall.append(el)
-   tiles.set(id,{el,i,j})
+ const wall=document.getElementById('wall');
+ if(!wall)return;
+ const board=document.getElementById('board');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const layer=document.createElement('div');
+ layer.className='floatCards';
+ layer.setAttribute('aria-hidden','true');
+ const deck=[
+  {c:1,v:'+2',x:.085,y:.18,z:.62,rx:12,ry:-24,rz:-14,vx:.10,vy:.21,vz:.07,amp:1,ph:.4},
+  {c:3,v:'7',x:.895,y:.15,z:.14,rx:-16,ry:18,rz:16,vx:-.08,vy:-.17,vz:-.06,amp:.85,ph:2.1},
+  {c:4,v:'eye',x:.105,y:.55,z:-.42,rx:8,ry:32,rz:22,vx:.06,vy:.13,vz:.05,amp:.7,ph:4},
+  {c:2,v:'⇄',x:.91,y:.58,z:.6,rx:-10,ry:26,rz:-8,vx:-.09,vy:-.2,vz:.06,amp:1.05,ph:1.3},
+  {c:4,v:'shield',x:.21,y:.9,z:.3,rx:18,ry:-12,rz:12,vx:.07,vy:.16,vz:-.05,amp:.9,ph:5.2},
+  {c:1,v:'9',x:.81,y:.9,z:-.56,rx:-14,ry:-28,rz:-18,vx:-.06,vy:-.12,vz:.05,amp:.75,ph:3.3},
+  {c:0,v:'comet',x:.37,y:.07,z:-.74,rx:10,ry:14,rz:24,vx:.05,vy:.1,vz:-.04,amp:.6,ph:.9},
+  {c:4,v:'✦',x:.65,y:.08,z:.22,rx:-18,ry:-20,rz:-10,vx:-.07,vy:.15,vz:.06,amp:.85,ph:2.8},
+  {c:2,v:'5',x:.97,y:.82,z:-.1,rx:14,ry:8,rz:18,vx:.08,vy:-.14,vz:-.05,amp:.7,ph:4.7},
+  {c:3,v:'1',x:.03,y:.84,z:.04,rx:-8,ry:-30,rz:-16,vx:-.06,vy:.12,vz:.05,amp:.8,ph:1.8},
+  {c:4,v:'ufo',x:.76,y:.34,z:-.78,rx:12,ry:22,rz:10,vx:.05,vy:-.11,vz:.04,amp:.6,ph:5.8},
+  {c:0,v:'8',x:.25,y:.36,z:-.8,rx:-10,ry:-16,rz:-22,vx:-.05,vy:.11,vz:-.04,amp:.6,ph:3.9}
+ ];
+ const cards=deck.map(spec=>{
+  const el=document.createElement('div');
+  face(el,{c:spec.c,v:spec.v});
+  el.classList.add('floatCard');
+  el.style.zIndex=String(Math.round(100+spec.z*40));
+  layer.append(el);
+  return {...spec,el};
+ });
+ wall.replaceChildren(layer);
+ let vw=innerWidth,vh=innerHeight;
+ addEventListener('resize',()=>{vw=innerWidth;vh=innerHeight;if(reduce.matches)render(time)});
+ const rad=Math.PI/180;
+ function render(time){
+  const base=Math.max(58,Math.min(150,Math.min(vw,vh)*.2));
+  for(const card of cards){
+   const bob=Math.min(1,Math.min(vw,vh)/720);
+   const x=card.x*vw+Math.sin(time*(.19+card.vy*.22)+card.ph)*vw*.028*card.amp*bob
+    +Math.sin(time*.11+card.ph*1.9)*vw*.012*card.amp*bob;
+   const y=card.y*vh+Math.cos(time*(.23+card.vx*.25)+card.ph*1.3)*vh*.045*card.amp*bob
+    +Math.sin(time*.13+card.ph*.7)*vh*.016*card.amp*bob;
+   const rx=(card.rx+time*card.vx/rad)*rad+Math.sin(time*.37+card.ph)*14*rad;
+   const ry=(card.ry+time*card.vy/rad)*rad+Math.cos(time*.29+card.ph*1.7)*20*rad;
+   const rz=(card.rz+time*card.vz/rad)*rad+Math.sin(time*.24+card.ph*.6)*9*rad;
+   const width=base*(1+card.z*.55);
+   const blur=card.z>0?Math.pow(card.z,1.25)*8:0;
+   const tone=card.z<0?1+card.z*.12:1;
+   const light=tone*(.74+.12*Math.abs(Math.cos(ry)*Math.cos(rx)));
+   card.el.style.setProperty('--w',width.toFixed(1)+'px');
+   card.el.style.transform='translate3d('+(x-width/2).toFixed(1)+'px,'+(y-width/2*4/3).toFixed(1)+'px,0) rotateZ('+rz.toFixed(3)+'rad) rotateX('+rx.toFixed(3)+'rad) rotateY('+ry.toFixed(3)+'rad)';
+   card.el.style.filter='blur('+blur.toFixed(2)+'px) brightness('+light.toFixed(3)+')';
   }
  }
- function resize(){
-  w=Math.round(Math.max(60,Math.min(innerWidth/6,innerHeight/5,136)))
-  h=Math.ceil((w-4)*4/3)+4
-  cols=Math.ceil(innerWidth/w)+5;rows=Math.ceil(innerHeight/h)+5
-  wall.style.setProperty('--width',w-4+'px')
-  tiles.clear();wall.replaceChildren();prev='';fill()
- }
- window.flyWall=(dx,draw,progress,duration)=>{flight={dx,draw,progress,duration,elapsed:0,previous:0};last=performance.now()}
- let gpu
- addEventListener('DOMContentLoaded',async()=>{
-  if(!window.OrbitWall||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-  try{
-   gpu=await window.OrbitWall.start(outer)
-   outer.querySelector('canvas').addEventListener('webglcontextlost',()=>{gpu=null;prev='';fill();wall.hidden=false})
-  }catch(error){console.warn('DOM wall fallback',error)}
- })
+ let flight=null,last=performance.now(),time=0;
+ window.isFlying=()=>!!flight;
+ window.flyWall=(dx,draw,progress,duration)=>{flight={dx,draw,progress,duration,elapsed:0,previous:0};last=performance.now()};
  function frame(now){
-  if(board&&!board.hidden){requestAnimationFrame(frame);return}
-  const dt=Math.min(.04,(now-last)/1000);last=now
-  if(now>change){target=angle+(Math.random()-.5)*3.6;change=now+2500+Math.random()*3500}
-  angle+=(target-angle)*dt*.6
-  
-  let drift=1,roll=0
+  requestAnimationFrame(frame);
+  if(board&&!board.hidden){last=now;return}
+  const dt=Math.min(.04,(now-last)/1000);last=now;
+  let drift=1,roll=0;
   if(flight){
-   const f=flight
-   f.start??=now;f.elapsed=(now-f.start)/1000
-   const t=Math.min(1,f.elapsed*1000/f.duration)
-   // Smooth acceleration at both ends, with continuous background drift.
-   const k=f.progress(t)
-   drift=1-16*t*t*(1-t)*(1-t)
-   x+=f.dx*(k-f.previous)
-   f.previous=k
-   const u=Math.max(0,(t-.28)/.72)
-   roll=Math.sign(f.dx)*2.5*Math.sin(2.6*Math.PI*u)*Math.sin(Math.PI*Math.min(1,u*3)/2)**2*(1-u*u)**3
-   f.draw(k,t===1)
-   if(t===1)flight=null
+   const f=flight;
+   f.start??=now;f.elapsed=(now-f.start)/1000;
+   const t=Math.min(1,f.elapsed*1000/f.duration);
+   // Smooth acceleration at both ends, with continuous motion in the middle.
+   const k=f.progress(t);
+   drift=1-16*t*t*(1-t)*(1-t);
+   const u=Math.max(0,(t-.28)/.72);
+   roll=Math.sign(f.dx)*2.5*Math.sin(2.6*Math.PI*u)*Math.sin(Math.PI*Math.min(1,u*3)/2)**2*(1-u*u)**3;
+   f.draw(k,t===1);
+   if(t===1)flight=null;
   }
-  window.menuFrame?.(now,roll)
-  x+=Math.cos(angle)*dt*32*drift
-  y+=Math.sin(angle)*dt*32*drift
-  if(gpu){gpu(x,y,w,h);wall.hidden=true}else fill()
-  wall.style.transform='translate3d('+(-x)+'px,'+(-y)+'px,0)'
-  requestAnimationFrame(frame)
+  window.menuFrame?.(now,roll);
+  time+=dt*drift;
+  render(time);
  }
- resize();wall.style.transform='translate3d('+(-x)+'px,'+(-y)+'px,0)';addEventListener('resize',resize)
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(frame)
-})()
+ render(0);
+ if(!reduce.matches)requestAnimationFrame(frame);
+ reduce.addEventListener?.('change',()=>{render(reduce.matches?0:time)});
+})();

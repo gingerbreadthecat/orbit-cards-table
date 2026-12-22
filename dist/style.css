@@ -4,7 +4,7 @@ body{margin:0;height:100dvh;background:#050812;display:grid;place-items:center;o
 #wall .card[data-value]{position:absolute;width:var(--width);box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-width:2px}
 body:after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse,#020412d9,#06081899 70%,#01030ad9);pointer-events:none}
 .launch{z-index:2;display:grid;gap:clamp(16px,4vh,30px);width:min(88vw,420px,125dvh);container-type:inline-size}
-.launch a{position:relative;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:24cqw;padding:0 6% 0 12%;color:white;text-decoration:none;background:linear-gradient(115deg,#0736cd,#001362);border:1px solid #185af3;border-radius:2cqw;box-shadow:0 9px 22px #0009;overflow:hidden;font:italic 900 10cqw/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.04em;transition:filter .2s,transform .15s}
+.launch a{position:relative;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:24cqw;padding:0 6% 0 12%;color:white;text-decoration:none;background:linear-gradient(115deg,#0736cd,#001362);border:1px solid #185af3;border-radius:2cqw;box-shadow:0 9px 22px #0009;overflow:hidden;font:italic 900 10cqw/1 'Manrope',system-ui,sans-serif;letter-spacing:-.04em;transition:filter .2s,transform .15s}
 .launch a:last-child{background:linear-gradient(115deg,#081944,#020921);font-size:8.4cqw}
 .launch a:before{content:'';position:absolute;inset:0 auto 0 0;width:7%;background:#004bff}
 .launch span:after{content:'';position:absolute;top:0;bottom:0;right:19%;width:7%;transform:skewX(-26deg);background:repeating-linear-gradient(90deg,#1367ff 0 1.5px,transparent 1.5px 33.33%);border-right:1px solid #1367ff}

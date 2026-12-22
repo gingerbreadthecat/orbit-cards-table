@@ -93,7 +93,9 @@
   const tilt=(0.35*wave+roll)+'deg'
   const shift=0.8*wave+roll*1.6
   const profile=document.querySelector('#portraitPicker[open]')
-  for(const node of [room===practice?card:panel,profile]){
+  const entry=document.querySelector('#entry')
+  const face=room===practice?card:entry?.hidden?panel:null
+  for(const node of [face,profile]){
    if(!node)continue
    if(node.hidden)continue
    const idle=true
