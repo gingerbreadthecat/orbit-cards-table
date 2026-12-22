@@ -9,7 +9,7 @@ const orbitRules={
   return card.c===4||card.c===color||card.v===top
  },
  extras(){
-  return [[1,'ufo',6],[0,'comet',6],[4,'eye',4],[4,'shield',4],[4,'swap',2],[4,'jesus',2],[4,'snap',2]].flatMap(([c,v,n])=>Array.from({length:n},()=>({c,v})))
+  return [[1,'ufo',6],[0,'comet',6],[4,'eye',4],[4,'shield',4],[4,'swap',2],[2,'jesus',2],[3,'snap',2]].flatMap(([c,v,n])=>Array.from({length:n},()=>({c,v})))
  },
  snap(hands,pile,pick){
   return hands.map(hand=>{

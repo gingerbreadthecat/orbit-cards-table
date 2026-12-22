@@ -389,8 +389,8 @@ test('Jesus redistributes even when played last, clears sight and draws only the
 })
 test('Jesus two copies and empty draw pile',()=>{
  const rules=require('./dist/orbit.js')
- assert.equal(rules.extras().filter(c=>c.v==='jesus').length,2)
- const {g,play}=scenario([[card('jesus',4),card()],[card(),card()]])
+ assert.deepEqual(rules.extras().filter(c=>c.v==='jesus').map(c=>c.c),[2,2])
+ const {g,play}=scenario([[card('jesus',2),card()],[card(),card()]],2)
  g.deck=[]
  play()
  assert.deepEqual(g.hands.map(h=>h.length),[2,2])
@@ -399,10 +399,10 @@ test('Jesus two copies and empty draw pile',()=>{
 
 test('snap halves each remaining hand and protects single cards',()=>{
  const rules=require('./dist/orbit.js')
- assert.equal(rules.extras().filter(c=>c.v==='snap').length,2)
+ assert.deepEqual(rules.extras().filter(c=>c.v==='snap').map(c=>c.c),[3,3])
  const h=[4,5,1,2].map(n=>Array.from({length:n},()=>card()))
- h[0].unshift(card('snap',4))
- const {g,play,sync}=scenario(h)
+ h[0].unshift(card('snap',3))
+ const {g,play,sync}=scenario(h,3)
  play()
  assert.deepEqual(g.hands.map(h=>h.length),[2,3,1,1])
  assert.equal(g.pile.at(-1).v,'snap')
