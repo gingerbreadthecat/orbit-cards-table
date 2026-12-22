@@ -12,11 +12,6 @@ function gradient(x,y,r,colors){
 function disc(x,y,r,fill){
  g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
 }
-function oval(rx,ry,fill,stroke,width){
- g.beginPath();g.ellipse(960,540,rx,ry,0,0,Math.PI*2);
- if(fill){g.fillStyle=fill;g.fill()}
- if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
-}
 g.fillStyle=gradient(980,540,1100,['#23355b','#211c48','#090c21']);g.fillRect(0,0,1920,1080);
 const noise=new Float32Array(65536).map(()=>Math.random());
 function n(x,y){
@@ -25,22 +20,27 @@ function n(x,y){
  const k=(a+b*256)&65535;
  return (noise[k]*(1-u)+noise[(k+1)&65535]*u)*(1-v)+(noise[(k+256)&65535]*(1-u)+noise[(k+257)&65535]*u)*v;
 }
+const octaveWeights=Array.from({length:7},(_,i)=>Math.pow(1<<i,.78));
 function cloud(x,y){
  let z=0;
- for(let i=1;i<=64;i*=2)z+=n(x*i,y*i)/Math.pow(i,.78);
+ for(let i=0;i<octaveWeights.length;i++){
+  const scale=1<<i;
+  z+=n(x*scale,y*scale)/octaveWeights[i];
+ }
  return z;
 }
 const sky=g.getImageData(0,0,1920,1080);
+const pixels=sky.data;
+const horizon=Float64Array.from({length:1920},(_,x)=>185+Math.sin(x/370)*167);
+const violet=Float64Array.from({length:1920},(_,x)=>Math.exp(-(((x/1920-.68)/.25)**2)));
 for(let y=0;y<1080;y++)for(let x=0;x<1920;x++){
  const k=(y*1920+x)*4;
- const t=x/1920;
- const h=185+Math.sin(x/370)*167+95*(n(x/170,y/130)-.5);
+ const h=horizon[x]+95*(n(x/170,y/130)-.5);
  const dust=cloud(x/290,y/190);
  const light=Math.exp(-(((y-h)/245)**2))*Math.pow(dust,2)*.57;
- const violet=Math.exp(-(((t-.68)/.25)**2));
- sky.data[k]+=light*(10+100*violet);
- sky.data[k+1]+=light*(56-29*violet);
- sky.data[k+2]+=light*148;
+ pixels[k]+=light*(10+100*violet[x]);
+ pixels[k+1]+=light*(56-29*violet[x]);
+ pixels[k+2]+=light*148;
 }
 g.putImageData(sky,0,0);
 for(let i=0;i<1900;i++){
@@ -70,6 +70,7 @@ function planet(x,y,r,type,angle,ring=false){
  if(ring)rings(false);
  const c=document.createElement('canvas');c.width=c.height=2*r;
  const ctx=c.getContext('2d'),img=ctx.createImageData(2*r,2*r);
+ const shadowColor=[10,9,36],rimColor=hot?[255,185,110]:[111,210,255];
  for(let j=0;j<2*r;j++)for(let i=0;i<2*r;i++){
   const u=(i-r)/r,v=(j-r)/r,q=1-u*u-v*v;
   if(q<0)continue;
@@ -90,7 +91,7 @@ function planet(x,y,r,type,angle,ring=false){
   if(type==='mars')rgb=[160+55*f,47+48*f,24+35*f];
   
   const fog=type==='ocean'?Math.max(0,cloud(a*6+5,b*10+f)-1.21)*350:0;
-  for(let m=0;m<3;m++)img.data[k+m]=[10,9,36][m]+(rgb[m]+fog)*sun+rim*(hot?[255,185,110]:[111,210,255])[m];
+  for(let m=0;m<3;m++)img.data[k+m]=shadowColor[m]+(rgb[m]+fog)*sun+rim*rimColor[m];
   img.data[k+3]=255;
  }
  ctx.putImageData(img,0,0);g.drawImage(c,-r,-r);
@@ -308,8 +309,9 @@ function draw(now){
  const arrival=blend**2;
  const from=drawPlanet(current,angle,departure,w,h,roll);
  const to=drawPlanet(next,angle+direction*2.35,arrival,w,h,roll);
- const start=position(bodies[current],years);
- const finish=position(bodies[next],years);
+ const positions=bodies.map(body=>position(body,years));
+ const start=positions[current];
+ const finish=positions[next];
  const origin=start.map((value,i)=>value+(finish[i]-value)*blend);
  const bearing=Math.atan2(origin[1],origin[0])+yaw*.3;
  const focal=unit*.86;
@@ -317,14 +319,13 @@ function draw(now){
  const cx=from.x+(to.x-from.x)*blend;
  const cy=from.y+(to.y-from.y)*blend;
  const lights=[];
- for(const body of bodies){
-  if(body===bodies[current]||body===bodies[next])continue;
-  const point=position(body,years);
-  lights.push([point,body[7]]);
+ for(let i=0;i<bodies.length;i++){
+  if(i===current||i===next)continue;
+  lights.push([positions[i],bodies[i][7]]);
  }
  const lunarAngle=phase+t*.003;
- lights.push([position(bodies[2],years).map((v,i)=>v+384400/au*
-  [Math.cos(lunarAngle),Math.sin(lunarAngle),.09*Math.sin(lunarAngle)][i]),1737]);
+ const lunarOffset=[Math.cos(lunarAngle),Math.sin(lunarAngle),.09*Math.sin(lunarAngle)];
+ lights.push([positions[2].map((v,i)=>v+384400/au*lunarOffset[i]),1737]);
  view.save();
  view.translate(cx,cy);
  view.rotate(roll);

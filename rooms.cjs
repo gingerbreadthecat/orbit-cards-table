@@ -38,17 +38,23 @@ function deal(r){
   do{shuffle(guests)}while(r.game&&guests.every((p,i)=>p===r.players[i+1]))
   r.players.splice(1,guests.length,...guests)
  }
- const deck=shuffle([0,1,2,3].flatMap(c=>{
-  const values=['1','2','3','4','5','6','7','8','9','+2','⊘','⇄']
-  return ['0',...values,...values].map(v=>({c,v})).concat([{c:4,v:'+4'},{c:4,v:'✦'}])
- }).concat(rules.extras()))
+ const deck=shuffle(rules.deck())
  const hands=r.players.map(()=>deck.splice(0,r.settings.cards))
  const pile=deck.splice(deck.findIndex(card=>/^\d$/.test(card.v)),1)
  return {id:randomUUID(),hands,pile,deck,color:pile[0].c,turn:randomInt(hands.length),dir:1,debt:0,passes:0,move:0,locks:[]}
 }
 function legal(g,c,settings){
- if(g.debt)return rules.counter(g.debt,g.pile.at(-1).v,c.v,settings.mode==='stack')
- return c.c===4||c.c===g.color||c.v===g.pile.at(-1).v
+ return rules.legal(c,g.color,g.pile.at(-1).v,g.debt,settings.mode==='stack')
+}
+function drawCards(g,hand,amount){
+ let taken=0
+ while(taken<amount){
+  if(!g.deck.length)g.deck=shuffle(g.pile.splice(0,g.pile.length-1))
+  if(!g.deck.length)break
+  hand.push(g.deck.pop())
+  taken++
+ }
+ return taken
 }
 function play(r,p,data){
  const g=r.game
@@ -58,12 +64,7 @@ function play(r,p,data){
  const hand=g.hands[g.turn],n=r.players.length
  let steps=1,swap=null,redealt=false,snapped=null
  if(data.draw===true){
-  let taken=0
-  for(let i=0;i<(g.debt||1);i++){
-   if(!g.deck.length)g.deck=shuffle(g.pile.splice(0,g.pile.length-1))
-   if(!g.deck.length)break
-   hand.push(g.deck.pop());taken++
-  }
+  const taken=drawCards(g,hand,g.debt||1)
   check(taken||!hand.some(c=>legal(g,c,r.settings)),'Колода пуста, сыграйте карту')
   g.passes=taken?0:g.passes+1
   g.debt=0
@@ -86,10 +87,7 @@ function play(r,p,data){
   if(swap!==null)rules.swap(g.hands,g.turn,swap)
   if(c.v==='eye')rules.reveal(g.hands,g.turn,randomInt)
   for(const target of rules.targets(g.hands,g.turn,g.dir,c.v)){
-   for(let j=0;j<2;j++){
-    if(!g.deck.length)g.deck=shuffle(g.pile.splice(0,g.pile.length-1))
-    if(g.deck.length)g.hands[target].push(g.deck.pop())
-   }
+   drawCards(g,g.hands[target],2)
   }
   if(c.v==='shield'&&g.debt&&g.pile.at(-2)?.v!=='shield')steps=-1
   g.passes=0
@@ -110,11 +108,7 @@ function play(r,p,data){
  if(r.settings.timing==="on")g.until=Date.now()+45000
  g.turn=(g.turn+steps*g.dir+n)%n
  if(r.state==='IN_PROGRESS'&&g.debt&&!g.hands[g.turn].some(c=>legal(g,c,r.settings))){
-  for(let i=0;i<g.debt;i++){
-   if(!g.deck.length)g.deck=shuffle(g.pile.splice(0,g.pile.length-1))
-   if(!g.deck.length)break
-   g.hands[g.turn].push(g.deck.pop())
-  }
+  drawCards(g,g.hands[g.turn],g.debt)
   g.debt=0
   g.locks=g.locks.filter(i=>i!==g.turn)
   g.turn=(g.turn+g.dir+n)%n

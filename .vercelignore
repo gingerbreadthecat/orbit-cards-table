@@ -1,5 +1,4 @@
 .openai
-sounds
 /*.png
 rooms.test.cjs
 ROOMS.md
@@ -18,3 +17,4 @@ pnpm-workspace.yaml
 probe.mjs
 flight-probe.mjs
 vertical.mjs
+.test-artifacts/

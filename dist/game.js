@@ -31,7 +31,7 @@ function shuffle(cards){
  }
  return cards;
 }
-function newDeck(){return shuffle(colors.flatMap((_,c)=>['0',...Array.from({length:2},()=>['1','2','3','4','5','6','7','8','9','+2','⊘','⇄']).flat()].map(v=>({c,v})).concat([{c:4,v:'✦'},{c:4,v:'+4'}])).concat(orbitRules.extras()))}
+function newDeck(){return shuffle(orbitRules.deck())}
 let deck=newDeck();
 // Красный, жёлтый, синий, зелёный, чёрный.
 const hands=Array.from({length:count},()=>deck.splice(0,8).sort(compareCards));
@@ -46,9 +46,7 @@ function add(parent,text,action,className='',disabled=false){
 }
 function legal(card){
  if(online)return card.legal;
- // While stacking, the chosen color never restricts a +2.
- if(debt>0)return orbitRules.counter(debt,pile.at(-1).v,card.v,query.get('mode')!=='classic');
- return card.c===4||card.c===color||card.v===pile.at(-1).v;
+ return orbitRules.legal(card,color,pile.at(-1).v,debt,query.get('mode')!=='classic');
 }
 function rollDeck(){
  return Math.floor(Math.random()*3);
@@ -120,7 +118,7 @@ function tick(){
  byId('clock').textContent='⏱ '+[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 tick();
-const timer=setInterval(tick,soloTimed?100:1000);
+setInterval(tick,soloTimed?100:1000);
 byId('settings').onclick=()=>{
  byId('preferences').open=false;
  byId('menu').showModal();
@@ -339,6 +337,13 @@ function showChains(lockingPlayer){
  });
 }
 let revealed=[],hideSight=false;
+const portraitAtlases=[
+ {first:20,last:32,file:'cosmic-crew.png',columns:4,rows:3},
+ {first:32,last:51,file:'alien-crew-v2.png',columns:5,rows:4},
+ {first:51,last:67,file:'alien-crew-v3.png',columns:4,rows:4},
+ {first:67,last:83,file:'alien-crew-v4.png',columns:4,rows:4}
+];
+const portraitGradient='linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat';
 function setPortrait(el,index){
  el.dataset.avatar=index
  if(typeof index==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(index)){
@@ -346,34 +351,19 @@ function setPortrait(el,index){
   return
  }
  el.style.removeProperty('background')
- if(Number.isInteger(index)&&index>=67&&index<83){
-  const slot=index-67
-  const position=(slot%4)*100/3+'% '+Math.floor(slot/4)*100/3+'%'
-  el.style.setProperty('background','url(alien-crew-v4.png) '+position+'/400% 400% no-repeat,linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat','important')
-  return
- }
- if(Number.isInteger(index)&&index>=51&&index<67){
-  const slot=index-51
-  const position=(slot%4)*100/3+'% '+Math.floor(slot/4)*100/3+'%'
-  el.style.setProperty('background','url(alien-crew-v3.png) '+position+'/400% 400% no-repeat,linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat','important')
-  return
- }
- if(Number.isInteger(index)&&index>=32&&index<51){
-  const slot=index-32
-  const position=(slot%5)*25+'% '+Math.floor(slot/5)*100/3+'%'
-  const background='url(alien-crew-v2.png) '+position+'/500% 400% no-repeat,linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat'
-  el.style.setProperty('background',background,'important')
-  return
- }
- if(Number.isInteger(index)&&index>=20&&index<32){
-  const slot=index-20
-  const position=(slot%4)*100/3+'% '+Math.floor(slot/4)*50+'%'
-  el.style.setProperty('background','url(cosmic-crew.png) '+position+'/400% 300% no-repeat,linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat','important')
-  return
+ const atlas=Number.isInteger(index)&&portraitAtlases.find(a=>index>=a.first&&index<a.last);
+ if(atlas){
+  const {first,file,columns,rows}=atlas;
+  const slot=index-first;
+  const x=(slot%columns)*100/(columns-1);
+  const y=Math.floor(slot/columns)*100/(rows-1);
+  const background='url('+file+') '+x+'% '+y+'%/'+columns*100+'% '+rows*100+'% no-repeat,'+portraitGradient;
+  el.style.setProperty('background',background,'important');
+  return;
  }
  el.style.setProperty('--crew-pos',(index%5)*25+'% '+Math.floor(index/5)*100/3+'%')
  el.style.setProperty('--crew-crop-pos',((index%5*1.08+0.04)/4.4*100)+'% '+((Math.floor(index/5)*1.08+0.04)/3.32*100)+'%')
- el.style.setProperty('background','url(crew.png) var(--crew-crop-pos)/540% 432% no-repeat,linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat','important')
+ el.style.setProperty('background','url(crew.png) var(--crew-crop-pos)/540% 432% no-repeat,'+portraitGradient,'important')
 }
 const ownBadge=document.createElement('div');
 ownBadge.id='ownBadge';
@@ -387,13 +377,12 @@ function seats(){
  ownBadge.classList.toggle('active',!test||turn===0);
  const players=byId('players');
  while(players.childElementCount>count-1)players.lastElementChild.remove();
- const places={2:['me','north'],3:['me','west','east'],4:['me','west','north','east'],5:['me','west','north','north','east']};
+ const places={2:['me','north'],3:['me','west','east'],4:['me','west','north','east']};
  places[count].forEach((place,offset)=>{
   if(offset===0)return;
   const player=test?offset:(turn+offset)%count;
   const seat=players.children[offset-1]||document.createElement('div');
   seat.className='seat '+place+(player===turn?' active':'');
-  if(count===5&&place==='north')seat.classList.add(offset===2?'upperLeft':'upperRight');
   seat.dataset.player=player;
   if(!seat.firstChild)seat.innerHTML='<div></div><span></span>';
   const portrait=seat.firstElementChild;
@@ -605,14 +594,6 @@ window.addEventListener('storage',e=>{
  const input=volumeControls.find(input=>e.key==='orbitVolume.'+input.id);
  if(input&&e.newValue!==null){input.value=e.newValue;applyVolume()}
 });
-if(document.querySelector('nav.launch')&&window.AudioContext&&byId('sound').valueAsNumber){
- try{
-  context=new AudioContext()
-  master=context.createGain()
-  master.gain.value=effectsVolume()
-  master.connect(context.destination)
- }catch{context=null}
-}
 document.addEventListener('pointerdown',enableEffects);
 document.addEventListener('keydown',enableEffects);
 function envelope(delay,duration,level,attack){

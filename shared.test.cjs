@@ -42,7 +42,9 @@ async function match(send){
    const i=views[0].game.turn
    const g=views[i].game
    const index=g.hand.findIndex(c=>c.legal)
-   views[i]=await call(i,'MOVE',{session,move:g.move,index,color:1,draw:index<0})
+   const data={session,move:g.move,index,color:1,draw:index<0}
+   if(g.hand[index]?.v==='swap'&&g.hand.length>1)data.target=1-i
+   views[i]=await call(i,'MOVE',data)
    views[1-i]=await call(1-i,'SYNC')
    assert.equal(views[0].rev,views[1].rev)
   }

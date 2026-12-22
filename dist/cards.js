@@ -80,7 +80,7 @@ function opponentFan(place,count,known=[]){
  fan.outline=[];
  const gap=Math.min(21,40/Math.max(1,rows-1));
  function point(t,depth,shift){
-  if(document.body.classList.contains('flat-table')){
+  if(flat){
    if(upper)return [195+t*180,33+88*depth+shift]
    return [122+(depth-.5)*88+shift,133+122*t]
   }
@@ -150,16 +150,17 @@ function fitHand(){
  const minStep=Math.max(16,natural*.39);
  const capacity=1+Math.floor((available-natural)/minStep);
  const rows=Math.ceil(size/capacity);
- const height=Math.min(natural*4/3,hand.clientHeight*1.1/(1+(rows-1)*.5));
+ const availableHeight=hand.clientHeight;
+ const height=Math.min(natural*4/3,availableHeight*1.1/(1+(rows-1)*.5));
  const width=height*.75;
- const centered=Math.max(0,(hand.clientHeight-height)/2);
+ const centered=Math.max(0,(availableHeight-height)/2);
  const base=rows===1?centered:0;
+ const fan=!document.body.classList.contains('flat-table')&&rows===1&&size<=7;
  cards.forEach((button,i)=>{
   const row=Math.floor(i/capacity);
   const length=Math.min(capacity,size-row*capacity);
   const step=Math.min(width,(available-width)/Math.max(1,length-1));
   const offset=i%capacity-(length-1)/2;
-  const fan=!document.body.classList.contains("flat-table") && rows===1 && size<=7;
   button.style.left=(available-width)/2+offset*step+'px';
   button.style.bottom=base+(rows-1-row)*height*.5+'px';
   button.style.width=width+'px';

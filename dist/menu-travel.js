@@ -96,9 +96,8 @@
   for(const node of [room===practice?card:panel,profile]){
    if(!node)continue
    if(node.hidden)continue
-   const idle=true
-   node.style.rotate=idle?tilt:''
-   node.style.translate=idle?shift+'px 0':''
+   node.style.rotate=tilt
+   node.style.translate=shift+'px 0'
   }
   wall.style.rotate=roll*.52+'deg'
  }
