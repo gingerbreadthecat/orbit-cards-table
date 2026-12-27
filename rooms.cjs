@@ -17,6 +17,9 @@ function validate(s,n){
  check(typeof s.public==='boolean'&&['classic','stack'].includes(s.mode),'Проверьте параметры партии')
  return {view:s.view==="2d"?"2d":"3d",timing:s.timing==="on"?"on":"off",min:s.min,max:s.max,public:s.public,mode:s.mode,cards:8}
 }
+function seatTimeout(r){
+ return r.game&&['IN_PROGRESS','FINISHED'].includes(r.state)?300000:45000
+}
 function startReason(r){
  if(r.state!=='WAITING')return 'Комната уже запущена'
  if(r.players.length<r.settings.min)return 'Недостаточно игроков'
@@ -138,11 +141,13 @@ class Rooms{
   r.result=''
   for(const p of r.players){p.ready=false;p.loaded=false}
  }
- remove(r,p,kick=false){
+ remove(r,p,cause='leave'){
+  const kick=cause==='kick',expired=cause==='timeout'
+  const note=p.name+(expired?' не вернулся в игру':kick?' исключён':' вышел')
   const host=p===r.players[0]
   r.players.splice(r.players.indexOf(p),1)
   this.members.delete(p.key)
-  this.closed.set(p.key,{time:Date.now(),reason:kick?'Вас исключили из комнаты':'Вы покинули комнату'})
+  this.closed.set(p.key,{time:Date.now(),reason:expired?'Время на возврат истекло. Войдите в лобби заново.':kick?'Вас исключили из комнаты':'Вы покинули комнату'})
   if(!r.players.length){
    transition(r,'CLOSED')
    this.rooms.delete(r.code)
@@ -153,7 +158,7 @@ class Rooms{
    this.reset(r)
   }else if(r.state==='IN_PROGRESS'){
    transition(r,'FINISHED')
-   r.result='Партия остановлена · '+p.name+' вышел'
+   r.result='Партия остановлена · '+note
    r.game=null
   }else if(r.state==='STARTING'){
    this.reset(r)
@@ -164,13 +169,14 @@ class Rooms{
    if(next)r.players.unshift(r.players.splice(r.players.indexOf(next),1)[0])
    this.emit(r,'HOST_CHANGED')
   }
-  this.emit(r,kick?'PLAYER_KICKED':'PLAYER_LEFT',p.name+(kick?' исключён':' вышел')+(host?' · Ведущий: '+r.players[0].name:''))
+  this.emit(r,kick?'PLAYER_KICKED':'PLAYER_LEFT',note+(host?' · Ведущий: '+r.players[0].name:''))
  }
  tick(now=Date.now()){
   for(const [key,item] of this.closed)if(now-item.time>3600000)this.closed.delete(key)
   for(const r of this.rooms.values()){
-   for(const p of [...r.players]){
-    if(now-p.seen>(r.game&&['IN_PROGRESS','FINISHED'].includes(r.state)?300000:45000)){this.remove(r,p);continue}
+   const timeout=seatTimeout(r)
+   // Resolve all missing heartbeats before selecting a successor to a timed-out host.
+   for(const p of r.players){
     if(p.online&&now-p.seen>9000){
      p.online=false
      if(r.state==='STARTING'){
@@ -180,6 +186,7 @@ class Rooms{
      this.emit(r,'PLAYER_DISCONNECTED',p.name+' потерял связь')
     }
    }
+   for(const p of [...r.players])if(now-p.seen>timeout)this.remove(r,p,'timeout')
    if(r.state==='IN_PROGRESS'&&r.settings.timing==='on'&&r.game?.until){
     const g=r.game
     if(r.players.some(p=>!p.online)){
@@ -201,7 +208,7 @@ class Rooms{
  }
  snapshot(r,p){
   const g=r.game,i=r.players.indexOf(p)
-  const players=r.players.map(({id,avatar, name,ready,online,loaded,joined},index)=>({id,avatar:avatar??index,name:g?.alias?.id===id?g.alias.name:name,ready,online,loaded,joined,host:index===0}))
+  const players=r.players.map(({id,avatar, name,ready,online,loaded,joined,seen},index)=>({id,avatar:avatar??index,name:g?.alias?.id===id?g.alias.name:name,ready,online,loaded,joined,reconnectUntil:online?undefined:seen+seatTimeout(r),host:index===0}))
   const game=g&&{pausedMs:g.pausedMs,canRename:r.state==="IN_PROGRESS"&&g.renameBy===p.id&&!g.alias,alias:g.alias,id:g.id,start:g.start,until:g.until,move:g.move,turn:g.turn,color:g.color,top:g.pile.at(-1),dir:g.dir,debt:g.debt,locks:g.locks,
    phantom:g.phantom,snapped:g.snapped?.[i],redealt:g.redealt,swap:g.swap,counts:g.hands.map(h=>h.length),deck:g.deck.length,refill:!g.deck.length&&g.pile.length>1,revealed:g.hands.map(h=>rules.visible(h,i)),hand:g.hands[i].map(c=>({c:c.c,v:c.v,legal:legal(g,c,r.settings)}))}
   return {serverTime:Date.now(),id:r.id,created:r.created,code:r.code,state:r.state,rev:r.rev,me:p.id,settingsVersion:r.settingsVersion||0,settings:r.settings,players,game,event:r.event,note:r.note,result:r.result,reason:startReason(r)}
@@ -316,7 +323,7 @@ class Rooms{
    case 'KICK':{
     const target=r.players.find(o=>o.id===d.player)
     check(target&&target!==p,'Участник недоступен')
-    this.remove(r,target,true)
+    this.remove(r,target,'kick')
     break
    }
    case 'START':

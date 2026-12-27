@@ -326,9 +326,20 @@ async function checkRematch(page,url,rooms){
  try{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(url+'/arrows.svg')
-  await page.evaluate(key=>sessionStorage.orbitRoom=key,keys[0])
+  // A new tab has no session storage. Only the original browser may
+  // recover this seat without knowing the private room's code.
+  room.players[0].seen-=12000
+  rooms.tick()
+  await page.evaluate(([code,key])=>{
+   delete sessionStorage.orbitRoom
+   localStorage.orbitLastSeat=code
+   localStorage.setItem('orbit.seat.'+code,key+':'+(Date.now()+280000))
+  },[code,keys[0]])
   await open(page,url,'/index.html')
+  await page.locator('#resumeRoom').click({timeout:5000})
   await page.waitForSelector('#nicknamePrize',{timeout:5000})
+  assert.equal(await page.evaluate(()=>net.state.me),room.players[0].id)
+  assert.ok(await page.locator('#resumeRoom').isHidden())
   const deck=page.locator('#table .deck')
   const ready=async()=>await deck.isEnabled()&&await deck.locator('.lid').isVisible()
   const before=await ready()

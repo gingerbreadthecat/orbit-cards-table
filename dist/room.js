@@ -97,6 +97,10 @@ function button(text,run,style=''){
  return el
 }
 const lobbyEye=document.querySelector('#entry .divider')
+const resumeRoom=button('Вернуться за стол',()=>net.resume(net.resumeCode))
+resumeRoom.id='resumeRoom'
+resumeRoom.hidden=true
+byId('joinForm').before(resumeRoom)
 const leaveIcon=byId('leave')
 leaveIcon.replaceChildren(byId('backHome').querySelector('svg').cloneNode(true))
 leaveIcon.setAttribute('aria-label','Выйти из лобби')
@@ -172,13 +176,23 @@ function controls(){
  const r=net.state
  const blocked=net.busy||!net.online
  byId('entry').inert=blocked||!!sessionStorage.orbitRoom
- const waiting=r?.players.filter(p=>!p.online).map(p=>p.name)||[]
- const paused=r?.state==='IN_PROGRESS'&&waiting.length>0
+ resumeRoom.hidden=!!r||!net.resumeCode||!net.resumeKey||net.resumeKey!==savedSeat(net.resumeCode)
+ const waiting=r?.players.filter(p=>!p.online)||[]
+ const paused=r?.game&&r.state!=='STARTING'&&waiting.length>0
  // Stop moves, but leave the menu and the exit accessible while a peer reconnects.
  byId('playArea').inert=blocked||paused
  prizeButton.inert=blocked||paused
  const banner=byId('network')
- const message=!net.online?'Связь потеряна. Переподключаемся…':paused?'Пауза. Ждём возвращения игрока '+waiting.join(', '):''
+ let message=''
+ if(!net.online)message='Связь потеряна. Переподключаемся…'
+ else if(paused){
+  message='Пауза. Ждём '+waiting.map(p=>p.name).join(', ')
+  const until=Math.min(...waiting.map(p=>p.reconnectUntil))
+  if(Number.isFinite(until)){
+   const left=Math.max(0,Math.ceil((until-Date.now()-net.clockOffset)/1000))
+   message+=' · На возврат '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+  }
+ }
  if(banner.textContent!==message)banner.textContent=message
  if(r?.game&&r.settings.timing==='on')tick()
  byId('quit').disabled=blocked
