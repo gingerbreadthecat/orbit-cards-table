@@ -1,11 +1,13 @@
 import {chromium} from 'playwright-core'
 import server from './server.cjs'
+import {Rooms} from './rooms.cjs'
+import {randomBytes} from 'node:crypto'
 import fs from 'node:fs/promises'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 
 const [mode='all',...flags]=process.argv.slice(2)
-const modes=['all','hands','measure','audio','fx','motion','edge','atlas','sight']
+const modes=['all','hands','measure','audio','fx','motion','edge','online','atlas','sight']
 assert.ok(modes.includes(mode),'Unknown check: '+mode)
 const includes=check=>mode===check||mode==='all'
 
@@ -293,7 +295,80 @@ async function checkEdgeCases(page,url){
  console.log('Motion preference, single draw, timed colour and choice OK')
 }
 
-const srv=server()
+
+async function checkRematch(page,url,rooms){
+ // Seed a completed four-seat game on the local server. The winner reloads
+ // with an empty draw pile and a playable card, so automatic drawing is off.
+ const keys=Array.from({length:4},()=>randomBytes(32).toString('hex'))
+ let room
+ const send=(i,action,extra={})=>rooms.handle({key:keys[i],action,name:'Seat'+i,
+  request:randomBytes(16).toString('hex'),rev:room?.rev,settingsVersion:0,...extra})
+ const {code}=send(0,'CREATE')
+ room=rooms.rooms.get(code)
+ keys.slice(1).forEach((_,i)=>send(i+1,'JOIN',{code}))
+ keys.forEach((_,i)=>send(i,'READY',{ready:true}))
+ const session=send(0,'START').game.id
+ keys.forEach((_,i)=>send(i,'LOADED',{session}))
+ room.game.turn=0
+ room.game.hands[0]=[{c:room.game.color,v:'1'}]
+ send(0,'MOVE',{session,move:0,index:0})
+ send(0,'SYNC',{finished:session})
+ const g=room.game
+ g.turn=0
+ g.move=60
+ g.start-=60000
+ g.hands[0]=[{c:4,v:'swap'},{c:4,v:'eye'}]
+ g.deck=[]
+ g.pile.unshift({c:2,v:'3'},{c:1,v:'5'})
+ const heartbeat=setInterval(()=>keys.slice(1).forEach((_,i)=>send(i+1,'SYNC')),3000)
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto(url+'/arrows.svg')
+  await page.evaluate(key=>sessionStorage.orbitRoom=key,keys[0])
+  await open(page,url,'/index.html')
+  await page.waitForSelector('#nicknamePrize',{timeout:5000})
+  const deck=page.locator('#table .deck')
+  const ready=async()=>await deck.isEnabled()&&await deck.locator('.lid').isVisible()
+  const before=await ready()
+  const swap=page.locator('#hand [data-value="swap"]')
+  await swap.click()
+  await page.locator('#table .topCard').click()
+  const target=page.locator('#actions button').first()
+  assert.equal(await target.textContent(),room.players[1].name)
+  await page.locator('#nicknamePrize').click()
+  const field=page.locator('#nicknamePrize + dialog input')
+  const alias='Астроном1234'
+  await field.fill(alias+'5')
+  const limit=await field.inputValue()
+  await field.fill(alias)
+  await page.locator('#nicknamePrize + dialog button').first().click()
+  await page.waitForFunction(()=>displayed.game.alias&&!pendingFrames)
+  assert.equal(g.alias.name,alias)
+  assert.ok(await page.locator('#nicknamePrize').isHidden())
+  assert.equal(await page.locator('#players span').first().evaluate(el=>el.firstChild.textContent),alias)
+  assert.deepEqual({before,limit},{before:true,limit:alias})
+  assert.equal(await target.textContent(),alias)
+  await page.locator('#actions button').last().click()
+  await page.reload()
+  await page.waitForSelector('#table .deck')
+  assert.ok(await ready())
+  await deck.click()
+  await page.waitForFunction(()=>displayed?.game.move===61&&!pendingFrames)
+  assert.equal(g.hands[0].length,3)
+  assert.equal(g.deck.length,1)
+  assert.equal(g.pile.length,1)
+  assert.equal(g.turn,1)
+  assert.equal(await page.locator('#hand .card').count(),3)
+  console.log('Online rematch, winner nickname and empty deck after reload OK')
+ }finally{
+  clearInterval(heartbeat)
+  keys.forEach((_,i)=>send(i,'LEAVE'))
+  await page.emulateMedia({reducedMotion:'no-preference'})
+ }
+}
+
+const rooms=new Rooms()
+const srv=server(rooms)
 let browser
 try{
  srv.listen(0,'127.0.0.1')
@@ -334,6 +409,7 @@ try{
   if(includes('fx'))await checkEffects(page,url)
   if(includes('motion'))await checkMotion(page,url)
   if(includes('edge'))await checkEdgeCases(page,url)
+  if(includes('online'))await checkRematch(page,url,rooms)
  }
  assert.deepEqual(errors,[],'Browser JavaScript errors')
  assert.deepEqual(missing,[],'Failed HTTP responses')

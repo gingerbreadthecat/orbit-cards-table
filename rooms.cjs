@@ -203,7 +203,7 @@ class Rooms{
   const g=r.game,i=r.players.indexOf(p)
   const players=r.players.map(({id,avatar, name,ready,online,loaded,joined},index)=>({id,avatar:avatar??index,name:g?.alias?.id===id?g.alias.name:name,ready,online,loaded,joined,host:index===0}))
   const game=g&&{pausedMs:g.pausedMs,canRename:r.state==="IN_PROGRESS"&&g.renameBy===p.id&&!g.alias,alias:g.alias,id:g.id,start:g.start,until:g.until,move:g.move,turn:g.turn,color:g.color,top:g.pile.at(-1),dir:g.dir,debt:g.debt,locks:g.locks,
-   phantom:g.phantom,snapped:g.snapped?.[i],redealt:g.redealt,swap:g.swap,counts:g.hands.map(h=>h.length),deck:g.deck.length,revealed:g.hands.map(h=>rules.visible(h,i)),hand:g.hands[i].map(c=>({c:c.c,v:c.v,legal:legal(g,c,r.settings)}))}
+   phantom:g.phantom,snapped:g.snapped?.[i],redealt:g.redealt,swap:g.swap,counts:g.hands.map(h=>h.length),deck:g.deck.length,refill:!g.deck.length&&g.pile.length>1,revealed:g.hands.map(h=>rules.visible(h,i)),hand:g.hands[i].map(c=>({c:c.c,v:c.v,legal:legal(g,c,r.settings)}))}
   return {serverTime:Date.now(),id:r.id,created:r.created,code:r.code,state:r.state,rev:r.rev,me:p.id,settingsVersion:r.settingsVersion||0,settings:r.settings,players,game,event:r.event,note:r.note,result:r.result,reason:startReason(r)}
  }
  handle(d){

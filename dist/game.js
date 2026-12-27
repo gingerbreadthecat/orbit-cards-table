@@ -52,15 +52,18 @@ function rollDeck(){
  return Math.floor(Math.random()*3);
 }
 let deckPose=rollDeck();
-function paintDeck(stack){
+let onlineRefill=false;
+function paintDeck(stack,refillAvailable=false){
  stack.dataset.pose=deckPose;
  stack.replaceChildren();
- const layers=Math.ceil(deck.length/2);
+ // Keep a visible draw target when the next draw will recycle the discards.
+ const size=deck.length||(refillAvailable?1:0);
+ const layers=Math.ceil(size/2);
  for(let i=0;i<layers;i++){
   const layer=document.createElement('i');
   const top=i===layers-1;
   layer.className=top?'back lid':'edge';
-  const height=top?deck.length-1:i*2;
+  const height=top?size-1:i*2;
   layer.style.bottom=height*.64+'%';
   stack.append(layer);
  }
@@ -151,6 +154,7 @@ nicknameDialog.innerHTML='<form><strong>Ник на одну партию</stron
 (byId('board')||document.body).append(prizeButton,nicknameDialog);
 const nicknameForm=nicknameDialog.querySelector('form');
 const [opponent,nick,submitNick,cancelNick]=nicknameForm.elements;
+if(online)nick.maxLength=12;
 cancelNick.onclick=()=>nicknameDialog.close();
 function showPrize(r){
  const can=online?r?.game?.canRename:prize.owner===(test?0:turn)&&!prize.alias&&!hideSight;
@@ -173,7 +177,7 @@ prizeButton.onclick=()=>{
   e.preventDefault();
   const name=nick.value.trim();
   if(!online&&(prize.alias||prize.owner!==(test?0:turn)))return;
-  if(!/^[\p{L}\p{N} _.-]{1,20}$/u.test(name)||players.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+  if(!/^[\p{L}\p{N} _.-]+$/u.test(name)||[...name].length>nick.maxLength||players.some(p=>p.name.toLowerCase()===name.toLowerCase())){
    nick.setCustomValidity('Введите другой ник');nick.reportValidity();return;
   }
   if(online){
@@ -657,13 +661,28 @@ function render(message='',hidden=false){
  seats();
  const top=pile.at(-1);
  const canPlay=hands[online?0:turn].some(legal);
- const hint=online?(turn===0?'Ваш ход':('Ходит '+playerName(turn)))+(debt?' · +'+debt:'')+(!turn&&!canPlay?' · Автодобор':''):botTurn()?'Ходит '+playerName(turn)+(debt?' · +'+debt:''):debt?'Штраф +'+debt+(canPlay&&!hidden?(pile.at(-1).v==='+4'?' · +2, +4, щит или добор':' · Переведите или возьмите'):''):!hidden&&!canPlay?'Автодобор':'';
- byId('status').textContent=[message,top.c===4?colors[color]:'',hint].filter(Boolean).join(' · ');
- 
+ const status=byId('status');
+ const prefix=[message,top.c===4?colors[color]:''].filter(Boolean).join(' · ');
+ if(online){
+  status.textContent=prefix?prefix+' · ':'';
+  if(turn===0)status.append('Ваш ход');
+  else{
+   const name=document.createElement('span');
+   name.dataset.seatName=turn;
+   name.textContent=playerName(turn);
+   status.append('Ходит ',name);
+  }
+  if(debt)status.append(' · +'+debt);
+  if(!turn&&!canPlay)status.append(' · Автодобор');
+ }else{
+  const hint=botTurn()?'Ходит '+playerName(turn)+(debt?' · +'+debt:''):debt?'Штраф +'+debt+(canPlay&&!hidden?(pile.at(-1).v==='+4'?' · +2, +4, щит или добор':' · Переведите или возьмите'):''):!hidden&&!canPlay?'Автодобор':'';
+  status.textContent=[prefix,hint].filter(Boolean).join(' · ');
+ }
  showPile();
- const stack=add('table','',draw,'deck',hidden||botTurn()||(!deck.length&&pile.length===1&&canPlay));
- stack.setAttribute('aria-label',debt?'Взять '+debt:'Взять карту');
- paintDeck(stack);
+ const recycle=!deck.length&&(online?onlineRefill:pile.length>1);
+ const stack=add('table','',draw,'deck',hidden||botTurn()||(!deck.length&&!recycle&&canPlay));
+ stack.setAttribute('aria-label',(recycle?'Перемешать сброс и взять ':'Взять ')+(debt||'карту'));
+ paintDeck(stack,recycle);
  if(!botTurn()&&!canPlay){
   stack.disabled=true;
   turnTimer=setTimeout(autoDraw,600);
@@ -795,7 +814,7 @@ function play(i,restoredTarget=null){
  }
  if(card.v!=='swap'||hands[turn].length===1||restoredTarget!==null)return chooseColor(restoredTarget===null?undefined:restoredTarget);
  byId('status').textContent='С кем обменяться картами?';
- for(let j=0;j<count;j++)if(j!==turn)add('actions',playerName(j),()=>chooseColor(j));
+ for(let j=0;j<count;j++)if(j!==turn)add('actions',playerName(j),()=>chooseColor(j)).dataset.seatName=j;
  add('actions','Отмена',()=>{byId('hand').style.opacity='';render()});
 }
 async function resolve(i,c,played=null,target=null,newHand=null){

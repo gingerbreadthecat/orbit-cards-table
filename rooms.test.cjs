@@ -478,3 +478,20 @@ test('timed multiplayer pauses once and resumes with the balance after the last 
  assert.equal(before.game.move,0)
  assert.ok(before.serverTime>=now)
 })
+
+test('online draw availability follows the discard pile across reloads',()=>{
+ const {r,start,loaded,send}=fixture()
+ start();loaded(0);loaded(1)
+ const g=r.game
+ g.deck=[]
+ g.hands[0]=[card('1',g.color)]
+ assert.equal(send(0,'SYNC').game.refill,false)
+ const discarded=card('3',2)
+ g.pile.unshift(discarded)
+ assert.equal(send(0,'SYNC').game.refill,true)
+ const after=send(0,'MOVE',{session:g.id,move:g.move,draw:true}).game
+ assert.equal(after.refill,false)
+ assert.equal(after.deck,0)
+ assert.equal(after.counts[0],2)
+ assert.equal(g.hands[0].at(-1),discarded)
+})

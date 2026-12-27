@@ -76,7 +76,7 @@ function restoreRoomView(r){
     queueProfileSave(0)
    }
   }else if(r.state==='IN_PROGRESS'&&view.game){
-   sequence.then(()=>restoreGameView(view.game,view.move===r.game?.move))
+   sequence.then(()=>restoreGameView(view.game,view.session===displayed?.game.id&&view.move===displayed?.game.move))
   }
   byId('shell').scrollTop=view.scroll||0
   document.scrollingElement.scrollTop=view.pageScroll||0
@@ -85,7 +85,7 @@ function restoreRoomView(r){
 window.addEventListener('pagehide',()=>{
  const view={key:net.key,profile:!!document.querySelector('#portraitPicker[open]'),menu:byId('menu').open,list:!byId('list').hidden,scroll:byId('shell').scrollTop,pageScroll:document.scrollingElement.scrollTop}
  if(view.profile){view.name=profileName.value;view.avatar=pendingAvatar}
- if(net.state?.game){view.game=captureGameView();view.move=net.state.game.move}
+ if(net.state?.game){view.game=captureGameView();view.session=displayed?.game.id;view.move=displayed?.game.move}
  if(!net.state){view.entryName=byId('nickname').value;view.entryCode=byId('code').value}
  sessionStorage.orbitRoomView=JSON.stringify(view)
 })
@@ -379,6 +379,7 @@ function applyBoard(r,reset,notice=""){
  const top=pile.at(-1)
  if(top.c===4)discardColors.set(top,g.color)
  deck=new Array(g.deck)
+ onlineRefill=g.refill??(pile.length>1)
  direction=g.dir
  orbit.classList.toggle('reverse',direction===-1)
  spin.updatePlaybackRate(direction)
@@ -438,16 +439,18 @@ async function replayMove(previous,r){
  }
 }
 async function present(r){
- showPrize(r);
  const previous=displayed
  const fresh=previous?.game.id!==r.game.id
  if(fresh&&previous?.state==='FINISHED')await collectCards().catch(console.error)
  if(!fresh&&r.state===previous.state&&r.game.move===previous.game.move){
   if(r.game.alias&&!previous.game.alias){
    r.players.forEach((p,i)=>roomNames[localIndex(r,i)]=p.name)
+   // Keep the current selection and its seat index while labels change.
+   for(const el of document.querySelectorAll('[data-seat-name]'))el.textContent=roomNames[el.dataset.seatName]
    seats()
   }
   displayed=r
+  showPrize(r)
   return
  }
  if(!fresh&&r.game.move===previous.game.move+1)await replayMove(previous,r)
@@ -467,6 +470,7 @@ async function present(r){
  applyBoard(r,fresh,moveText)
  displayed=r
  if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()+net.clockOffset-r.game.start<2500))await openingDeal()
+ showPrize(r)
  if(r.state==='IN_PROGRESS')signalTurn()
  if(r.state==='FINISHED'){
   lock()
@@ -489,6 +493,7 @@ function drawBoard(r){
   console.error(error)
   applyBoard(r,true)
   displayed=r
+  showPrize(r)
   if(r.state==='FINISHED'){
    roundOver(r)
   }
