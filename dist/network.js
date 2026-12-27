@@ -33,7 +33,8 @@ class Connection{
   this.key=sessionStorage.orbitRoom
   this.state=null
   this.busy=false
-  this.online=false
+  // A fresh menu is idle until the first request. Only a saved seat needs recovery.
+  this.online=!this.key
   this.clockOffset=0
   this.sequence=0
   this.backoff=1000
@@ -247,7 +248,7 @@ class Connection{
   const seated=!!sessionStorage.orbitRoom
   const visible=!byId('list').hidden&&!document.hidden
   const checkSeat=savedSeat(localStorage.orbitLastSeat)||this.resumeCode
-  if((seated||visible||checkSeat)&&!new URLSearchParams(location.search).has('training'))
+  if((!this.online||seated||visible||checkSeat)&&!new URLSearchParams(location.search).has('training'))
    await this.send(seated?'SYNC':'LIST',{finished:this.finished})
   // Preserve foreground cadence. Hidden tabs still renew their seat well before disconnect.
   const delay=this.dirty?0:this.state?this.nextCheck():(visible?1800:3000)

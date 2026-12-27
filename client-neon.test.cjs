@@ -48,3 +48,28 @@ test('client poll, cache hit and reconnect through real handler',{skip:process.e
   await net.send('LEAVE')
  }
 })
+
+test('fresh menu is usable and retries a failed list after it closes',async()=>{
+ const list={hidden:true}
+ let offline=true,requests=0
+ const ctx={sessionStorage:{},localStorage:{},document:{hidden:false},window:{},location:{search:''},
+  crypto,URLSearchParams,AbortSignal,controls(){},byId:()=>list,clearTimeout(){},setTimeout(){},
+  async fetch(){
+   requests++
+   if(offline)throw Error('offline')
+   return {status:200,json:async()=>({rooms:[]})}
+  }}
+ const net=vm.runInNewContext(fs.readFileSync('dist/network.js','utf8')+'\nnew Connection()',ctx)
+ await net.poll()
+ assert.equal(net.online,true)
+ assert.equal(requests,0)
+ list.hidden=false
+ await net.poll()
+ assert.equal(net.online,false)
+ list.hidden=true
+ offline=false
+ await net.poll()
+ assert.equal(net.online,true)
+ await net.poll()
+ assert.equal(requests,2)
+})
