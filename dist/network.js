@@ -87,6 +87,9 @@ class Connection{
      this.resumeKey=payload.seatKey
      showList(result.rooms)
     }
+   }else if(result.away){
+    this.seatCode=result.code
+    this.clear('',true)
    }else if(result.left){
     if(action==='LEAVE'&&!byId('lobby').hidden&&!byId('panel').hidden)window.lobbyFlight(false,()=>this.clear())
     else this.clear(result.reason)
@@ -112,12 +115,20 @@ class Connection{
    controls()
   }
  }
- clear(reason){
+ clear(reason,keepSeat=false){
   const code=this.seatCode||this.state?.code
-  if(code&&savedSeat(code)===this.key)localStorage.removeItem('orbit.seat.'+code)
-  this.resumeKey=this.resumeCode=null
+  if(keepSeat){
+   this.resumeKey=this.key
+   this.resumeCode=code
+   localStorage.orbitLastSeat=code
+   localStorage.setItem('orbit.seat.'+code,this.key+':'+(Date.now()+300000))
+  }else{
+   if(code&&savedSeat(code)===this.key)localStorage.removeItem('orbit.seat.'+code)
+   this.resumeKey=this.resumeCode=null
+  }
   this.seatCode=null
   this.savedAt=0
+  this.finished=null
   this.key=null
   delete sessionStorage.orbitRoom
   this.state=null

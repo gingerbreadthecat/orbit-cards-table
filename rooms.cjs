@@ -120,6 +120,47 @@ function play(r,p,data){
  }
  g.locks=g.locks.filter(i=>i!==g.turn)
 }
+function resumeClock(r,now){
+ const g=r.game
+ if(r.state==='IN_PROGRESS'&&g.pausedMs!=null&&r.players.every(o=>o.online)){
+  g.until=now+g.pausedMs
+  delete g.pausedMs
+ }
+}
+// Indices in the game refer to the circular seating order, including private
+// eye reveals. Rebuild them by identity after a departure or host rotation.
+function continueGame(r,previous,leaver,now){
+ const g=r.game
+ const index=previous.map(p=>r.players.indexOf(p))
+ const oldHands=g.hands
+ const returned=oldHands[previous.indexOf(leaver)]
+ for(const card of returned)delete card.viewers
+ g.deck.unshift(...shuffle(returned))
+ g.hands=r.players.map(p=>oldHands[previous.indexOf(p)])
+ const remap=slots=>slots.map(i=>index[i]).filter(i=>i>=0)
+ for(const hand of g.hands)for(const card of hand){
+  if(card.viewers)card.viewers=remap(card.viewers)
+ }
+ if(previous[g.turn]===leaver){
+  g.turn=(g.turn+g.dir+previous.length)%previous.length
+  g.debt=0
+  if(r.settings.timing==='on'){
+   g.until=now+45000
+   if(g.pausedMs!=null)g.pausedMs=45000
+  }
+ }
+ g.turn=index[g.turn]
+ g.locks=remap(g.locks).filter(i=>i!==g.turn)
+ g.passes=0
+ g.phantom=g.swap=g.snapped=null
+ g.redealt=false
+ if(g.alias?.id===leaver.id){g.alias=null;g.renameBy=null}
+ if(g.renameBy===leaver.id)g.renameBy=null
+ if(g.winner===leaver.id)g.winner=null
+ // Invalidate queued moves (especially swaps that still target old indices).
+ g.move++
+ resumeClock(r,now)
+}
 class Rooms{
  constructor(factory=deal){
   this.rooms=new Map()
@@ -141,20 +182,28 @@ class Rooms{
   r.result=''
   for(const p of r.players){p.ready=false;p.loaded=false}
  }
- remove(r,p,cause='leave'){
+ remove(r,p,cause='leave',now=Date.now()){
   const kick=cause==='kick',expired=cause==='timeout'
   const note=p.name+(expired?' не вернулся в игру':kick?' исключён':' вышел')
   const host=p===r.players[0]
+  const previous=r.players.slice()
   r.players.splice(r.players.indexOf(p),1)
   this.members.delete(p.key)
-  this.closed.set(p.key,{time:Date.now(),reason:expired?'Время на возврат истекло. Войдите в лобби заново.':kick?'Вас исключили из комнаты':'Вы покинули комнату'})
+  this.closed.set(p.key,{time:now,reason:expired?'Время на возврат истекло. Войдите в лобби заново.':kick?'Вас исключили из комнаты':'Вы покинули комнату'})
   if(!r.players.length){
    transition(r,'CLOSED')
    this.rooms.delete(r.code)
    this.emit(r,'ROOM_CLOSED')
    return
   }
-  if(r.state==='FINISHED'&&r.game){
+  if(host){
+   const next=r.players.find(o=>o.online)
+   if(next)r.players.push(...r.players.splice(0,r.players.indexOf(next)))
+   this.emit(r,'HOST_CHANGED')
+  }
+  if(r.game&&r.players.length>=2&&['IN_PROGRESS','FINISHED'].includes(r.state)){
+   continueGame(r,previous,p,now)
+  }else if(r.state==='FINISHED'&&r.game){
    this.reset(r)
   }else if(r.state==='IN_PROGRESS'){
    transition(r,'FINISHED')
@@ -163,11 +212,6 @@ class Rooms{
   }else if(r.state==='STARTING'){
    this.reset(r)
    this.emit(r,'GAME_START_FAILED','Участник вышел')
-  }
-  if(host){
-   const next=r.players.find(o=>o.online)
-   if(next)r.players.unshift(r.players.splice(r.players.indexOf(next),1)[0])
-   this.emit(r,'HOST_CHANGED')
   }
   this.emit(r,kick?'PLAYER_KICKED':'PLAYER_LEFT',note+(host?' · Ведущий: '+r.players[0].name:''))
  }
@@ -186,7 +230,7 @@ class Rooms{
      this.emit(r,'PLAYER_DISCONNECTED',p.name+' потерял связь')
     }
    }
-   for(const p of [...r.players])if(now-p.seen>timeout)this.remove(r,p,'timeout')
+   for(const p of [...r.players])if(now-p.seen>timeout)this.remove(r,p,'timeout',now)
    if(r.state==='IN_PROGRESS'&&r.settings.timing==='on'&&r.game?.until){
     const g=r.game
     if(r.players.some(p=>!p.online)){
@@ -253,14 +297,14 @@ class Rooms{
   }
   if(action==='SYNC'&&d.resumeCode!==undefined){
    check(d.resumeCode===r.code&&!p.online,'Место для возврата недоступно')
+   delete p.away
   }
+  // An in-flight poll must not undo an intentional trip to the menu.
+  if(p.away&&action!=='LEAVE')return {away:true,code:r.code}
   p.seen=Date.now()
   if(!p.online){
    p.online=true
-   if(r.state==='IN_PROGRESS'&&r.game?.pausedMs!=null&&r.players.every(o=>o.online)){
-    r.game.until=p.seen+r.game.pausedMs
-    delete r.game.pausedMs
-   }
+   resumeClock(r,p.seen)
    this.emit(r,'PLAYER_RECONNECTED',p.name+' снова на связи')
   }
   if(action==='SYNC'&&r.state==='FINISHED'&&r.game&&(d.finished===r.game.id||Date.now()>=r.game.restartAt)){
@@ -283,6 +327,15 @@ class Rooms{
   check(typeof d.request==='string'&&/^[a-f0-9]{32}$/.test(d.request),'Неверный запрос')
   if(p.requests.has(d.request))return snapshot()
   if(action==='LEAVE'){this.remove(r,p);return {left:true}}
+  if(action==='AWAY'){
+   check(r.game&&r.game.id===d.session&&r.state!=='STARTING','Партия уже завершилась')
+   p.online=false
+   p.away=true
+   if(r.state==='IN_PROGRESS'&&r.game.until)r.game.pausedMs??=Math.max(0,r.game.until-p.seen)
+   this.emit(r,'PLAYER_DISCONNECTED',p.name+' в главном меню')
+   p.requests.add(d.request)
+   return {away:true,code:r.code}
+  }
   if(['SETTINGS','START','KICK','RESET'].includes(action))check(p===r.players[0],'Только ведущий')
   if(['SETTINGS','START','KICK','READY'].includes(action))check(r.state==='WAITING','Ожидайте окончания партии')
   if(['SETTINGS','START','KICK','RESET'].includes(action))check(d.rev===r.rev,'Состав или настройки изменились')

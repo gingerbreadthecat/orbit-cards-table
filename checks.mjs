@@ -340,6 +340,15 @@ async function checkRematch(page,url,rooms){
   await page.waitForSelector('#nicknamePrize',{timeout:5000})
   assert.equal(await page.evaluate(()=>net.state.me),room.players[0].id)
   assert.ok(await page.locator('#resumeRoom').isHidden())
+  await page.locator('#settings').click()
+  await page.locator('#away').click()
+  await page.locator('#resumeRoom').waitFor({state:'visible'})
+  assert.equal(room.players[0].online,false)
+  await page.reload()
+  await page.locator('#resumeRoom').click()
+  await page.waitForFunction(()=>displayed?.game.move===60&&!pendingFrames)
+  assert.equal(await page.evaluate(()=>net.state.me),room.players[0].id)
+  assert.ok(room.players[0].online)
   const deck=page.locator('#table .deck')
   const ready=async()=>await deck.isEnabled()&&await deck.locator('.lid').isVisible()
   const before=await ready()
@@ -389,7 +398,15 @@ async function checkRematch(page,url,rooms){
   assert.ok(stillTurning,'reverse rotation stopped')
   assert.ok(await page.evaluate(()=>spin.playState==='running'&&!orbit.classList.contains('reverse')&&
    displayed.game.dir===1&&!displayed.game.alias&&byId('hand').querySelectorAll('.card').length===8))
-  console.log('Online rematch, prize, empty deck and reverse finish OK')
+  const rematch=room.game.id
+  for(const i of [1,2]){
+   send(i,'LEAVE')
+   await page.waitForFunction(n=>displayed.players.length===n&&!pendingFrames,4-i)
+   assert.equal(await page.locator('#players .seat').count(),3-i)
+   assert.equal(await page.evaluate(()=>displayed.game.id),rematch)
+   assert.equal(room.state,'IN_PROGRESS')
+  }
+  console.log('Online return, prize, empty deck, reverse finish and 4→3→2 seats OK')
  }finally{
   clearInterval(heartbeat)
   keys.forEach((_,i)=>send(i,'LEAVE'))

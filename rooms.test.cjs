@@ -532,17 +532,122 @@ test('expired host hands control to a connected player even after a delayed tick
  r.players[1].seen=now-11000
  service.tick(now)
  const next=send(2,'SYNC')
- assert.equal(next.state,'FINISHED')
- assert.equal(next.game,null)
+ assert.equal(next.state,'IN_PROGRESS')
+ assert.equal(next.players.length,3)
  assert.equal(next.players[0].id,next.me)
  assert.ok(next.players[0].online&&next.players[0].host)
- assert.match(next.result,/не вернулся/)
+ assert.match(next.note,/не вернулся/)
  assert.match(send(0,'SYNC').reason,/истекло/)
+ assert.throws(()=>send(2,'RESET'))
+ assert.ok(send(1,'SYNC').players.every(p=>p.online))
+ assert.equal(join(0).left,true)
+ assert.equal(send(1,'MOVE',{draw:true,session:r.game.id,move:r.game.move}).state,'IN_PROGRESS')
+})
+
+function fourSeats(){
+ const f=fixture()
+ f.send(0,'SETTINGS',{settings:{...f.r.settings,timing:'on'}})
+ for(let i=1;i<4;i++)f.join(i)
+ for(let i=0;i<4;i++)f.ready(i)
+ f.send(0,'START')
+ for(let i=0;i<4;i++)f.loaded(i)
+ return f
+}
+
+test('removing a seat preserves hands, circular direction, top, private sight and turn',()=>{
+ for(const dir of [-1,1])for(const out of [0,1,2,3]){
+  const {send,r}=fourSeats()
+  const g=r.game
+  g.dir=dir;g.turn=2;g.debt=4;g.locks=[1,3]
+  g.hands[0][0].viewers=[1,2,3]
+  g.hands[3][0].viewers=[0,1]
+  const before=send(2,'SYNC')
+  const hands=new Map(r.players.map((p,i)=>[p.id,g.hands[i]]))
+  const indices=[0,1,2,3].filter(i=>i!==out)
+  const actor=out===2?2+dir:2
+  const oldDeck=g.deck.length,oldTime=g.until
+  send(out,'LEAVE')
+  const after=send(actor,'SYNC')
+  assert.equal(after.state,'IN_PROGRESS')
+  assert.equal(after.game.id,before.game.id)
+  assert.equal(after.game.move,1)
+  assert.equal(after.game.dir,dir)
+  assert.equal(after.game.debt,out===2?0:4)
+  assert.equal(after.players[g.turn].id,after.me)
+  assert.deepEqual(after.game.top,before.game.top)
+  assert.equal(g.deck.length,oldDeck+8)
+  assert.ok(g.deck.every(c=>!c.viewers))
+  if(out!==2)assert.equal(g.until,oldTime)
+  assert.deepEqual(g.locks,[1,3].filter(i=>i!==out&&i!==actor).map(i=>indices.indexOf(i)))
+  for(const [i,p] of r.players.entries()){
+   assert.equal(hands.get(p.id),g.hands[i])
+   const sight=send(indices[i],'SYNC').game.revealed
+   if(out!==0)assert.equal(sight[indices.indexOf(0)].length,indices[i]===0?0:1)
+   if(out!==3)assert.equal(sight[indices.indexOf(3)].length,indices[i]<2?1:0)
+  }
+  assert.throws(()=>send(actor,'MOVE',{draw:true,session:g.id,move:0}),/устарел/)
+  assert.equal(send(actor,'MOVE',{draw:true,session:g.id,move:g.move}).game.move,2)
+ }
+})
+
+test('temporary menu return is private, stale polls cannot reclaim it and leaving releases it',()=>{
+ const {r,send,keys}=fourSeats()
+ const before=send(1,'SYNC')
+ const data={session:r.game.id}
+ assert.ok(send(1,'AWAY',data).away)
+ assert.ok(send(1,'SYNC').away)
+ assert.ok(r.game.pausedMs>0)
+ assert.equal(send(4,'LIST',{seatKey:keys[1]}).resumeCode,r.code)
+ assert.equal(send(4,'LIST',{seatKey:keys[2]}).resumeCode,null)
+ assert.throws(()=>send(4,'SYNC',{resumeCode:r.code}))
+ assert.throws(()=>send(4,'JOIN',{name:before.players[1].name,code:r.code}))
+ assert.throws(()=>send(2,'SYNC',{resumeCode:r.code}))
+ const restored=send(1,'SYNC',{resumeCode:r.code})
+ assert.equal(restored.me,before.me)
+ assert.deepEqual(restored.game.hand,before.game.hand)
+ assert.equal(restored.game.pausedMs,undefined)
+ send(1,'LEAVE')
+ assert.equal(send(4,'LIST',{seatKey:keys[1]}).resumeCode,null)
+ assert.ok(send(1,'SYNC',{resumeCode:r.code}).left)
+ assert.throws(()=>send(4,'JOIN',{code:r.code}))
+})
+
+test('expiry resumes the frozen clock, two keep playing, one remains in lobby',()=>{
+ const {r,service,send}=fourSeats()
+ const g=r.game
+ g.until=Date.now()+24000
+ send(3,'AWAY',{session:g.id})
+ const budget=g.pausedMs
+ const now=Date.now()
+ r.players[3].seen=now-300001
+ service.tick(now)
+ assert.equal(g.until,now+budget)
+ assert.equal(g.pausedMs,undefined)
+ assert.equal(g.turn,0)
+ send(0,'LEAVE')
+ const duo=send(1,'SYNC')
+ assert.equal(duo.state,'IN_PROGRESS')
+ assert.equal(duo.game.id,g.id)
+ assert.equal(duo.game.counts.length,2)
+ assert.equal(duo.players[0].id,duo.me)
+ send(1,'MOVE',{session:g.id,move:g.move,draw:true})
+ send(1,'LEAVE')
+ const last=send(2,'SYNC')
+ assert.equal(last.state,'FINISHED')
+ assert.equal(last.game,null)
+ assert.equal(last.players.length,1)
  assert.equal(send(2,'RESET').state,'WAITING')
- assert.ok(send(1,'SYNC').players.every(p=>p.online&&!p.ready))
- join(0)
- for(let i=0;i<4;i++)ready(i)
- send(2,'START')
- for(let i=0;i<4;i++)loaded(i)
- assert.equal(send(2,'SYNC').state,'IN_PROGRESS')
+})
+
+test('leaving during the victory screen still deals the next game to survivors',()=>{
+ const {r,send}=fourSeats()
+ const g=r.game
+ g.hands[0]=[card('1',g.color)]
+ send(0,'MOVE',{session:g.id,move:0,index:0})
+ send(1,'LEAVE');send(3,'LEAVE')
+ const next=send(0,'SYNC',{finished:g.id})
+ assert.equal(next.state,'IN_PROGRESS')
+ assert.notEqual(next.game.id,g.id)
+ assert.deepEqual(next.game.counts,[8,8])
+ assert.equal(next.game.canRename,true)
 })

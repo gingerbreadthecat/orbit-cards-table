@@ -106,6 +106,8 @@ leaveIcon.replaceChildren(byId('backHome').querySelector('svg').cloneNode(true))
 leaveIcon.setAttribute('aria-label','Выйти из лобби')
 byId('lobby').style.setProperty('--eye',orbitArt.shield)
 function showEntry(){
+ displayed=null
+ nicknameDialog.close()
  byId('entry').insertBefore(lobbyEye,byId('joinForm'))
  byId('menu').close()
  byId('board').hidden=true
@@ -130,7 +132,14 @@ byId('joinForm').onsubmit=e=>{
 }
 byId('create').onclick=()=>enter('CREATE')
 byId('leave').onclick=()=>net.send('LEAVE')
-byId('quit').onclick=()=>{if(confirm('Выйти и завершить партию для всех?'))net.send('LEAVE')}
+const awayButton=button('В меню на 5 минут',()=>net.send('AWAY',{session:net.state.game.id}))
+awayButton.id='away'
+byId('quit').before(awayButton)
+byId('quit').textContent='Выйти из партии'
+byId('quit').onclick=()=>{
+ const next=net.state.players.length>2?'Остальные продолжат играть.':'Партия завершится.'
+ if(confirm('Покинуть партию без возможности вернуться? '+next))net.send('LEAVE')
+}
 byId('copy').onclick=async()=>{
  try{
   await navigator.clipboard.writeText(net.state.code)
@@ -195,6 +204,7 @@ function controls(){
  }
  if(banner.textContent!==message)banner.textContent=message
  if(r?.game&&r.settings.timing==='on')tick()
+ awayButton.disabled=blocked||!!pendingFrames||!r?.game
  byId('quit').disabled=blocked
  if(!r)return
  const host=r.players[0].id===r.me
@@ -453,8 +463,10 @@ async function replayMove(previous,r){
 async function present(r){
  const previous=displayed
  const fresh=previous?.game.id!==r.game.id
+ const changed=!fresh&&previous.players.length!==r.players.length
+ const nextMove=!fresh&&!changed&&r.game.move===previous.game.move+1
  if(fresh&&previous?.state==='FINISHED')await collectCards().catch(console.error)
- if(!fresh&&r.state===previous.state&&r.game.move===previous.game.move){
+ if(!fresh&&!changed&&r.state===previous.state&&r.game.move===previous.game.move){
   if(r.game.alias&&!previous.game.alias){
    r.players.forEach((p,i)=>roomNames[localIndex(r,i)]=p.name)
    // Keep the current selection and its seat index while labels change.
@@ -465,9 +477,13 @@ async function present(r){
   showPrize(r)
   return
  }
- if(!fresh&&r.game.move===previous.game.move+1)await replayMove(previous,r)
+ if(nextMove)await replayMove(previous,r)
  let moveText=''
- if(!fresh&&r.game.move===previous.game.move+1){
+ if(changed){
+  nicknameDialog.close()
+  const gone=previous.players.filter(p=>!r.players.some(o=>o.id===p.id))
+  moveText=r.event==='PLAYER_LEFT'?r.note:'За столом осталось '+r.players.length+' · '+gone.map(p=>p.name).join(', ')+' вне игры'
+ }else if(nextMove){
   const actor=previous.game.turn
   const delta=r.game.counts[actor]-previous.game.counts[actor]
   const card=r.game.top
