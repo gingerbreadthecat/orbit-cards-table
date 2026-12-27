@@ -5,7 +5,7 @@ import {once} from 'node:events'
 import assert from 'node:assert/strict'
 
 const [mode='all',...flags]=process.argv.slice(2)
-const modes=['all','hands','measure','audio','fx','atlas','sight']
+const modes=['all','hands','measure','audio','fx','motion','edge','atlas','sight']
 assert.ok(modes.includes(mode),'Unknown check: '+mode)
 const includes=check=>mode===check||mode==='all'
 
@@ -96,24 +96,24 @@ async function measureTransition(page,selector,destination){
  const result=await page.evaluate(()=>{
   const duration=framesMs.reduce((sum,frame)=>sum+frame,0)
   return {
-   sameCanvas:initialWall===document.querySelector('#wall canvas'),
+   sameWall:initialWall===document.querySelector('#wall .floatCards'),
    fps:Math.round(framesMs.length*1000/duration),
    maxMs:Math.round(Math.max(...framesMs)),
    verticalRange:Math.max(...panelY)-Math.min(...panelY)
   }
  })
- assert.ok(result.sameCanvas,'wall was recreated during '+selector)
- console.log(selector,'same canvas, fps, max ms',result.sameCanvas,result.fps,result.maxMs)
+ assert.ok(result.sameWall,'wall was recreated during '+selector)
+ console.log(selector,'same wall, fps, max ms',result.sameWall,result.fps,result.maxMs)
  if(flags.includes('--vertical'))console.log('vertical range',result.verticalRange)
 }
 
 async function checkLobby(page,url){
  await page.setViewportSize({width:390,height:740})
  await open(page,url,'/index.html')
- await page.waitForSelector('#wall canvas',{timeout:15000})
+ await page.waitForSelector('#wall .floatCards',{timeout:15000})
  await page.waitForFunction(()=>net.online&&!document.getElementById('entry').inert)
  await page.locator('#nickname').fill('BrowserTest')
- await page.evaluate(()=>window.initialWall=document.querySelector('#wall canvas'))
+ await page.evaluate(()=>window.initialWall=document.querySelector('#wall .floatCards'))
  await measureTransition(page,'#create','#lobby')
  assert.ok(await page.evaluate(()=>net.state?.players.length===1))
  await measureTransition(page,'#leave','#entry')
@@ -126,8 +126,8 @@ async function checkLobby(page,url){
  // The training settings are also available through their direct URL.
  await open(page,url,'/index.html?training=1')
  await page.locator('#practice').waitFor({state:'visible'})
- await page.waitForSelector('#wall canvas',{timeout:15000})
- await page.evaluate(()=>window.initialWall=document.querySelector('#wall canvas'))
+ await page.waitForSelector('#wall .floatCards',{timeout:15000})
+ await page.evaluate(()=>window.initialWall=document.querySelector('#wall .floatCards'))
  await measureTransition(page,'#practiceBack','#shell')
  assert.ok(page.url().endsWith('/room.html'))
  console.log('Training navigation OK')
@@ -161,6 +161,136 @@ async function checkEffects(page,url){
   return visible&&!document.querySelector('.colorBurst')
  }))
  console.log('FX OK')
+}
+
+async function checkMotion(page,url){
+ const capture=async name=>{
+  if(!flags.includes('--capture'))return
+  await fs.mkdir('.test-artifacts',{recursive:true})
+  await page.screenshot({path:'.test-artifacts/orbit-'+name+'.jpg',quality:90})
+ }
+ await page.setViewportSize({width:390,height:780})
+ await open(page,url,'/game.html?test=1&bots=3')
+ await page.mouse.click(12,150)
+ await page.waitForSelector('.dealtCard')
+ await capture('deal')
+ await page.waitForSelector('.dealStage',{state:'detached'})
+ await page.evaluate(()=>{clearTimeout(turnTimer);turn=0;render();clearTimeout(turnTimer);lock()})
+ await capture('board')
+ await page.evaluate(()=>{window.receiving=drawTo(0,3)})
+ await page.waitForTimeout(140)
+ await capture('draw')
+ assert.equal(await page.evaluate(()=>receiving),3)
+ assert.deepEqual(await page.evaluate(()=>[...byId('hand').querySelectorAll('button')].map(c=>c.dataset.value)),await page.evaluate(()=>hands[0].map(c=>c.v)))
+ await page.evaluate(()=>{window.away=drawTo(2,1)})
+ await page.waitForSelector('.flight.back')
+ assert.equal(await page.locator('.flight .card').count(),0)
+ await page.evaluate(()=>away)
+ for(const v of ['0','7','⇄','⊘','+2','+4','✦','eye','shield','comet','ufo','snap','swap','jesus']){
+  await page.evaluate(v=>{
+   turn=0;debt=0;direction=1;chainedPlayers.clear()
+   const c=orbitRules.deck().find(c=>c.v===v)
+   color=c.c===4?1:c.c
+   const other=()=>[{c:0,v:'3'},{c:1,v:'5'},{c:2,v:'2'},{c:3,v:'4'}]
+   hands[0]=[c,...other()]
+   for(let j=1;j<count;j++)hands[j]=other()
+   render()
+   window.played=resolve(0,color,null,v==='swap'?1:null).then(()=>clearTimeout(turnTimer))
+  },v)
+  if(flags.includes('--capture')&&['7','shield','+4','snap','comet','jesus'].includes(v)){
+   await page.waitForSelector('.rankPulse,.orbitAura,.actionPulse',{state:'attached'})
+   await page.waitForTimeout(v==='7'?75:245)
+   await capture(v)
+  }
+  await page.evaluate(()=>played)
+  assert.equal(await page.locator('.topCard').getAttribute('data-value'),v)
+  assert.equal(await page.locator('.flight,.dealStage,.orbitAura,.orbitEmblem,.rankPulse,.actionPulse,.colorBurst').count(),0)
+ }
+ console.log('Draw, privacy, ranks, specials, illustrated cards OK')
+ await page.setViewportSize({width:960,height:540})
+ await page.evaluate(()=>{
+  document.body.classList.add('flat-table')
+  turn=0;render();clearTimeout(turnTimer);lock()
+  byId('status').textContent='Вы победили!'
+  window.finaleDone=new Promise(done=>finishRound(done))
+ })
+ await page.waitForTimeout(1700);await capture('comet-flight')
+ await page.waitForTimeout(720);await capture('burst')
+ await page.waitForTimeout(650);await capture('winner')
+ await page.evaluate(()=>finaleDone)
+ assert.equal(await page.locator('.orbitFinale').count(),0)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await open(page,url,'/game.html?test=1&view=2d')
+ assert.equal(await page.locator('.dealStage').count(),0)
+ await page.evaluate(()=>{clearTimeout(turnTimer);lock()})
+ await capture('flat')
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ console.log('Finale and reduced motion OK')
+}
+
+async function checkEdgeCases(page,url){
+ const failures=[]
+ function verify(ok,msg){if(!ok)failures.push(msg)}
+ // Start with animations disabled, then change the system preference without a reload.
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await open(page,url,'/index.html?training=1')
+ await page.waitForSelector('#practiceBack')
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await page.evaluate(()=>byId('practiceBack').click())
+ await page.waitForFunction(()=>!isFlying()&&!byId('shell').hidden,null,{timeout:5000})
+ verify(await page.evaluate(()=>!isFlying()&&!byId('shell').inert&&!byId('shell').hidden),'blocked menu after reduced motion')
+ // Switching back during the flight must release both panels immediately.
+ if(!failures.length){
+  await page.evaluate(()=>{history.back()})
+  await page.waitForFunction(()=>isFlying())
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.waitForFunction(()=>!isFlying(),null,{timeout:3000})
+  verify(await page.evaluate(()=>!isFlying()&&!byId('practice').hidden&&!byId('practice').inert),'preference change stranded training')
+ }
+ // Avoid opening animations so that the test controls the first turn.
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await open(page,url,'/game.html?test=1&bots=1&timing=on')
+ await page.evaluate(()=>{
+  turn=0;direction=1;debt=0
+  hands[0]=[{c:1,v:'3'}]
+  hands[1]=[{c:0,v:'2'}]
+  pile.splice(0,pile.length,{c:0,v:'7'})
+  angles.set(pile[0],0);color=0
+  deck=[{c:2,v:'1'},{c:1,v:'5'},{c:3,v:'4'}]
+  render();clearTimeout(turnTimer)
+  lastTick=performance.now()-60000
+  document.dispatchEvent(new Event('visibilitychange'))
+  tick()
+  if(remaining<44000||byId('table').inert)throw Error('Background time consumed the turn')
+  // Place the 45 second deadline just before the no-move delay.
+  turnTimer=setTimeout(autoDraw,40)
+  remaining=0;tick()
+ })
+ await page.waitForTimeout(385)
+ const after=await page.evaluate(()=>{clearTimeout(turnTimer);return [hands[0].length,deck.length,turn]})
+ verify(after.join(',')==='2,2,1','a single deadline took multiple cards: '+after)
+ await page.evaluate(()=>{
+  turn=0;direction=1;debt=0;deck=[]
+  hands[0]=[{c:1,v:'7'},{c:1,v:'8'}]
+  hands[1]=[{c:1,v:'2'}]
+  pile.splice(0,pile.length,{c:0,v:'7'});angles.set(pile[0],0);color=0
+  render();remaining=0;tick()
+ })
+ await page.waitForTimeout(250)
+ verify(await page.evaluate(()=>{clearTimeout(turnTimer);return color===1&&pile.at(-1).c===1}),'timeout kept old colour after same-rank play')
+ // Check that an expired timer cannot keep a stale choice active.
+ await page.evaluate(()=>{
+  turn=0;debt=0;deck=[{c:2,v:'1'},{c:1,v:'5'}]
+  hands[0]=[{c:4,v:'swap'},{c:1,v:'8'}]
+  hands[1]=[{c:1,v:'2'}]
+  render()
+  play(0);remaining=0;tick()
+ })
+ await page.waitForTimeout(200)
+ verify(await page.evaluate(()=>{clearTimeout(turnTimer);return pendingChoice===null&&byId('actions').childElementCount===0&&turn===1}),'expired choice remained active')
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ assert.deepEqual(failures,[])
+ console.log('Motion preference, single draw, timed colour and choice OK')
 }
 
 const srv=server()
@@ -202,6 +332,8 @@ try{
   if(includes('measure'))await checkLobby(page,url)
   if(includes('audio'))await checkAudio(page,url)
   if(includes('fx'))await checkEffects(page,url)
+  if(includes('motion'))await checkMotion(page,url)
+  if(includes('edge'))await checkEdgeCases(page,url)
  }
  assert.deepEqual(errors,[],'Browser JavaScript errors')
  assert.deepEqual(missing,[],'Failed HTTP responses')

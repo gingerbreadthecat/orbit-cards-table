@@ -195,12 +195,7 @@ function flyby(t,w,h){
    view.restore();
   }
  }else{
-  const tail=view.createLinearGradient(-150,0,0,0);
-  tail.addColorStop(0,'#83ccff00');
-  tail.addColorStop(1,'#e1faff');
-  view.fillStyle=tail;
-  view.fillRect(-150,0,150,2);
-  view.fillRect(-3,-1,5,4);
+  drawComet(view,q=>[(q-u)*w,Math.sin(q*7)*h*.036,Math.max(1.7,Math.min(w,h)*.006)],u,.19);
  }
  view.restore();
 }
@@ -235,20 +230,18 @@ for(let i=0;i<6400;i++){
 }
 function distantEvents(time,w,h){
  const unit=Math.min(w,h);
- const cycle=Math.floor(time/5);
- const u=time%5/1.35;
+ const cycle=Math.floor(time/7);
+ const u=time%7/2.7;
  if(u<1){
   view.save();
-  view.translate(w*(.1+.54*(.5+.5*Math.sin(cycle*14+phase))+.31*u),h*(.04+.33*u+.24*(cycle%3)));
-  view.rotate(Math.atan2(.33*h,.31*w));
-  view.globalAlpha=Math.sin(Math.PI*u);
-  const tail=view.createLinearGradient(-unit*.23,0,0,0);
-  tail.addColorStop(0,'#83bcff00');
-  tail.addColorStop(1,'#e1faff');
-  view.fillStyle=tail;
-  view.fillRect(-unit*.23,-1,unit*.23,2);
-  view.shadowColor='#69dfff';view.shadowBlur=10;
-  view.fillStyle='#fff';view.beginPath();view.arc(0,0,2,0,tau);view.fill();
+  view.globalAlpha=.77*Math.sin(Math.PI*u);
+  const reverse=cycle%2;
+  const lane=.09+.44*(.5+.5*Math.sin(cycle*14+phase));
+  const point=q=>{
+   const f=.07+q*.79+q*q*.13;
+   return [w*(reverse?1-f:f),h*(lane+.26*f-.084*Math.sin(f*3)),unit*(.0028+.003*f)+.6];
+  };
+  drawComet(view,point,u,.26);
   view.restore();
  }
  const pass=(time+3)%30;
@@ -272,8 +265,15 @@ function distantEvents(time,w,h){
  }
  view.restore();
 }
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const match=document.getElementById('board');
+let frozen=false;
+addEventListener('resize',()=>{frozen=false});
 function draw(now){
  requestAnimationFrame(draw);
+ if(match?.hidden||document.hidden){last=now;frozen=false;return}
+ if(still.matches&&frozen){last=now;return}
+ frozen=still.matches;
  t+=Math.max(0,Math.min(now-last,50))*.001;
  last=now;
  const w=innerWidth,h=innerHeight,unit=Math.min(w,h);
@@ -291,9 +291,16 @@ function draw(now){
   const depth=star.depth+.25;
   const x=(star.x-.5+yaw*depth*.15)*diagonal*1.2;
   const y=(star.y-.5+pitch*depth*.15)*diagonal*1.2;
-  view.globalAlpha=.52+.36*Math.sin(t*1.6+star.phase);
-  view.fillStyle='white';
-  view.fillRect(x,y,1+star.depth,1+star.depth);
+  const pulse=.5+.5*Math.sin(t*(.7+star.depth)+star.phase);
+  view.globalAlpha=.3+.65*pulse;
+  view.fillStyle=star.phase<1?'#ffe7ba':star.phase>4?'#bce3ff':'#fff';
+  const size=.68+star.depth;
+  view.fillRect(x,y,size,size);
+  if(star.depth>.951){
+   const ray=2+pulse*3;
+   view.globalAlpha*=.54*pulse;
+   view.fillRect(x-ray,y,ray*2,1);view.fillRect(x,y-ray,1,ray*2);
+  }
  }
  view.restore();
  distantEvents(t,w,h);

@@ -201,7 +201,7 @@ function showList(rooms){
  const list=byId('list')
  list.replaceChildren()
  list.classList.toggle('empty-rooms',!rooms.length)
- if(!rooms.length)list.textContent='нету'
+ if(!rooms.length)list.textContent='Пока нет открытых лобби'
  for(const room of rooms){
   const row=document.createElement('div')
   row.className='row'
@@ -397,6 +397,8 @@ async function replayMove(previous,r){
  const g=r.game
  const player=previous.game.turn
  const change=g.counts[player]-previous.game.counts[player]
+ // Own draws are appended by the server before client-side sorting.
+ const take=(slot,n)=>drawTo(slot,n,slot===0?g.hand.slice(-n):[])
  lock()
  if(g.snapped){
   const i=turn===0?hands[0].findIndex(c=>c.v==='snap'):0
@@ -415,10 +417,10 @@ async function replayMove(previous,r){
   await resolve(Math.max(i,0),g.color,g.top)
   for(let k=0;k<g.counts.length;k++){
    const gain=g.phantom?(k===g.phantom.target?g.phantom.count:0):g.counts[k]-previous.game.counts[k]
-   if(gain>0)await drawTo(localIndex(r,k),gain)
+   if(gain>0)await take(localIndex(r,k),gain)
   }
  }else if(change>0){
-  await drawTo(turn,change)
+  await take(turn,change)
  }
  for(const slot of chainedPlayers){
   if(g.locks.some(id=>localIndex(r,id)===slot))continue
@@ -544,7 +546,7 @@ let profileMode=false,pendingAvatar
 const profileName=document.createElement('input')
 profileName.placeholder='Ваш ник'
 profileName.setAttribute('aria-label','Ваш ник')
-profileName.autocomplete='nickname'
+profileName.autocomplete='off'
 const profileError=document.createElement('small')
 profileError.setAttribute('role','alert')
 const profilePreview=document.createElement('div')
@@ -647,3 +649,22 @@ async function saveProfileChanges(){
   if(desiredProfile)profileSaveTimer=setTimeout(saveProfileChanges,250)
  }
 }
+
+// Keep both menu cards inside the browser at any window size or zoom.
+;(() => {
+ const card = document.querySelector('#panel');
+ if (!card) return;
+ const fit = () => {
+  const viewport = window.visualViewport;
+  const width = viewport ? viewport.width : window.innerWidth;
+  const height = viewport ? viewport.height : window.innerHeight;
+  const scale = Math.max(.25, Math.min(1.25, (width - 32) / card.offsetWidth, (height - 40) / card.offsetHeight));
+  card.style.setProperty('--card-scale', String(scale));
+  card.style.scale = String(scale);
+  card.style.transformOrigin = 'center';
+ };
+ new ResizeObserver(fit).observe(card);
+ window.addEventListener('resize', fit);
+ window.visualViewport?.addEventListener('resize', fit);
+ fit();
+})();

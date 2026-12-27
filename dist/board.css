@@ -9,7 +9,7 @@ main{position:absolute;inset:0}
 #settings{right:2%;top:2%;padding:0;background:none;border:0;font-size:5vmin}
 dialog{border:3px solid ivory;border-radius:22px;background:#075d69;color:white;text-align:center}
 dialog>*{display:block;margin:12px auto}
-.seat{text-align:center;transform:translate(-50%,-50%);width:calc(5.25 * var(--unit))}
+.seat{text-align:center;transform:translate(-50%,-50%);width:var(--avatar-size)}
 .portrait{aspect-ratio:1;border-radius:23%;background:url(pilots.png) var(--pos) / 930% auto;border:clamp(1px,.18vw,3px) solid #fff3ac}
 .p0{--pos:14.5% 89%}.p1{--pos:35.6% 3%}.p2{--pos:6.8% 29%}.p3{--pos:93.4% 29%}
 .seat span{display:inline-block;font-size:max(10px,1.45vw);margin-top:2px;position:relative;left:50%;transform:translateX(-50%);float:left}
@@ -243,7 +243,7 @@ body {
  --stack:calc(6.7 * var(--unit));
  --far:calc(6 * var(--unit));
 }
-.seat {height:calc(5.25 * var(--unit))}
+.seat {height:var(--avatar-size)}
 .seat span {font-size:clamp(10px,1.12vw,18px)}
 .north {left:43%;top:8%}
 .north .fan {left:calc(50% + 13vw);top:calc(50% + 3dvh)}
@@ -433,9 +433,9 @@ body.flat-table{--middle:min(16vw,15dvh);--stack:var(--middle)}
 #table .card.topCard{pointer-events:auto}
 body:has(#hand .picked) #table .topCard{cursor:pointer}
 
-main{--badge-size:clamp(18px,4.6dvh,42px)}
+main{--avatar-size:min(108px,calc(5.25 * var(--unit)));--badge-size:clamp(18px,4.6dvh,42px)}
 #ownBadge{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.55em;padding-right:.8em;border-radius:6px 2em 2em 6px;background:#053525ed;pointer-events:none;color:white;font:750 clamp(11px,2dvh,18px)/1 system-ui;white-space:nowrap}
-#ownBadge .portrait{width:var(--badge-size);height:var(--badge-size)}
+#ownBadge .portrait{width:var(--avatar-size);height:var(--avatar-size)}
 #ownBadge.active .portrait{box-shadow:0 0 12px 3px gold}
 main #hand{bottom:calc(var(--badge-size) + 10px);height:calc(30dvh - var(--badge-size) - 10px)}
 #status{max-width:70%;overflow-wrap:anywhere}
@@ -477,3 +477,16 @@ main #hand{bottom:calc(var(--badge-size) + 10px);height:calc(30dvh - var(--badge
 
 .card.cosmic.c2[data-value="snap"]{background-image:url(snap-green.png);background-size:109% 109%;background-position:center}
 .card.cosmic.c2[data-value="snap"]::before,.card.cosmic.c2[data-value="snap"]::after,.card.cosmic.c2[data-value="snap"] :is(.faceOval,b){display:none}
+
+.seat span{max-width:18vw;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;line-height:1.04;border-radius:8px;padding:2px 4px}
+.seat span b{display:block;color:#ffdf80}
+main{--player-width:clamp(48px,15vw,108px)}
+main #hand{left:max(4%,calc(var(--player-width) + 10px));right:4%}
+#ownBadge{left:max(3px,calc(var(--first-card, 50vw) - var(--player-width) - 9px));width:var(--player-width);bottom:calc(15dvh + var(--badge-size)*.5 + 5px);transform:translateY(50%);flex-direction:column;background:none;padding:0;gap:3px}
+#ownBadge span{max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;background:#053525ed;padding:3px 5px;border-radius:10px}
+@media(max-height:500px){
+ .seat span{font-size:10px;margin-top:1px;padding:1px 3px}
+ .north .fan{top:calc(50% + 17dvh)}
+ .seat:is(.east,.west){top:24%}
+ .seat:is(.east,.west) .fan{top:calc(50% + 19dvh)}
+}

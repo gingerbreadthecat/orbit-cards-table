@@ -18,3 +18,13 @@ probe.mjs
 flight-probe.mjs
 vertical.mjs
 .test-artifacts/
+
+/1000-*.mp4
+/1000-script.srt
+/.video-tools/
+/vertical.mjs
+
+/dist/example-eye.*
+/dist/menu-concept.html
+/dist/menu-center-preview.html
+/Orbit-Highlights.mp4

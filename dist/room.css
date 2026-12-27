@@ -643,3 +643,154 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  box-shadow:inset 0 -2px #c4a4ff,inset 0 0 12px #63bfff24!important;
 }
 #panel #entry :is(#nickname,#code)::placeholder,#portraitPicker.editing .profileFields input::placeholder{color:#c6bbdf;opacity:1}
+/* Larger desktop entry and lobby cards. */
+@media (min-width: 900px) and (min-height: 760px) { #panel:has(#entry:not([hidden])), #panel:has(#lobby:not([hidden])) { scale: var(--card-scale, 1); transform-origin: center; } }
+/* Match the entry card to the full four-seat lobby card. */
+#panel:has(#entry:not([hidden])) {
+ width:295px;height:583px;min-height:583px;box-sizing:border-box;
+}
+#panel #entry {
+ height:100%;box-sizing:border-box;display:flex;flex-direction:column;
+ justify-content:space-between;
+}
+#panel #entry .divider {flex:1;min-height:88px}
+#panel #entry :is(#nickname,#create,#joinForm,.publicSection) {flex-shrink:0}
+/* Larger central eye, proportional to the entry card. */
+#panel #entry .divider {--eye-size-main:230px;--eye-size:166px}
+#panel #entry .divider svg {width:230px;height:166px;max-width:100%}
+/* Center controls in the upper and lower halves of the card. */
+#panel #entry {position:relative;padding-block:0;display:block;--travel:0px}
+#panel #entry #nickname {position:absolute;top:calc(25% - 38px);left:0;width:100%;margin:0}
+#panel #entry #create {position:absolute;top:calc(25% + 4px);left:0;width:100%;margin:0}
+#panel #entry .divider {position:absolute;top:50%;left:0;width:100%;height:166px;min-height:0;margin:0;transform:translateY(-50%)}
+#panel #entry #joinForm {position:absolute;top:calc(75% - 60px);left:0;width:100%;margin:0}
+#panel #entry .publicSection {position:absolute;top:calc(75% + 22px);left:0;width:100%;margin:0}
+#panel #entry::before {top:8px;left:8px}
+#panel #entry::after {bottom:8px;right:0}
+/* Static space-station menu background with floating cards */
+#wall{
+ background:linear-gradient(rgba(3,6,20,.2),rgba(3,6,20,.2)),#02040c url("menu-bg.webp") center/cover no-repeat!important;
+ filter:none!important;will-change:auto!important;transform:none!important;rotate:none!important;
+ overflow:hidden
+}
+#wall::after{
+ content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
+ -webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08);
+ -webkit-mask-image:radial-gradient(ellipse 66% 66% at 50% 46%,transparent 42%,#000 100%);
+ mask-image:radial-gradient(ellipse 66% 66% at 50% 46%,transparent 42%,#000 100%)
+}
+#wall::before{
+ content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:
+  radial-gradient(ellipse 78% 78% at 50% 46%,rgba(3,6,22,.04) 0,rgba(3,6,22,.16) 55%,rgba(1,3,14,.46) 100%),
+  linear-gradient(180deg,rgba(2,5,20,.16),rgba(2,5,20,.05) 42%,rgba(1,3,12,.24))
+}
+#wall .floatCards{
+ position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;
+ perspective:1400px;perspective-origin:50% 46%
+}
+#wall .floatCard.card[data-value]{
+ position:absolute;left:0;top:0;width:var(--w,120px);height:auto;min-width:0;margin:0;
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+ aspect-ratio:.75;border:2px solid #fff;border-width:clamp(1.5px,calc(var(--w,120px) * .03),4px);
+ border-radius:8%;box-shadow:0 12px 26px #0006;
+ transform-origin:50% 50%;backface-visibility:visible;pointer-events:none;
+ will-change:transform,filter
+}
+
+/* Main card buttons styled like redesign. */
+@font-face{font-family:Manrope;src:url('fonts/manrope-cyrillic.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:Manrope;src:url('fonts/manrope-latin.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0000-024F}
+#panel #entry :is(#create,#joinForm button,#openRooms){
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:8px;
+ background:linear-gradient(135deg,#8a52e8,#5d2fb0)!important;color:#fff!important;
+ border:0!important;border-radius:11px!important;outline:none!important;box-shadow:none!important;
+ font:700 14px/1.2 Manrope,system-ui,sans-serif!important;letter-spacing:0!important;
+}
+#panel #entry :is(#create,#joinForm button,#openRooms):enabled:hover{filter:brightness(1.12)!important}
+#panel #entry :is(#create,#joinForm button) svg{position:static;width:19px;height:19px;flex:0 0 19px;transform:none}
+/* Exact redesign control dimensions and surfaces on the main card. */
+#panel:has(#entry:not([hidden])) #entry #create {
+ height:56px!important;padding:0 10px!important;border-radius:13px!important;
+ font:700 15px/1.2 Manrope,system-ui,sans-serif!important;
+ background:linear-gradient(135deg,#8a52e8,#5d2fb0)!important;
+ top:calc(25% - 2px);
+}
+#panel:has(#entry:not([hidden])) #entry :is(#nickname,#code) {
+ height:42px!important;box-sizing:border-box;padding:0 12px!important;
+ background:#140e24!important;color:#fff!important;
+ border:0!important;border-radius:11px!important;box-shadow:none!important;
+ font:600 14px/1.2 Manrope,system-ui,sans-serif!important;
+}
+#panel:has(#entry:not([hidden])) #entry #nickname {top:calc(25% - 54px)}
+#panel:has(#entry:not([hidden])) #entry :is(#nickname,#code)::placeholder {color:#b9a9d6!important}
+#panel:has(#entry:not([hidden])) #entry #joinForm {gap:9px!important;top:calc(75% - 60px)}
+#panel:has(#entry:not([hidden])) #entry #joinForm button,
+#panel:has(#entry:not([hidden])) #entry #openRooms {
+ height:42px!important;margin:0!important;padding:0 10px!important;
+ border:0!important;border-radius:11px!important;box-shadow:none!important;
+ font:700 14px/1.2 Manrope,system-ui,sans-serif!important;
+ background:linear-gradient(135deg,#8a52e8,#5d2fb0)!important;
+}
+#panel:has(#entry:not([hidden])) #entry .publicSection {top:calc(75% + 42px)}
+#panel:has(#entry:not([hidden])) #entry #create svg {width:22px;height:22px;flex-basis:22px}
+#panel:has(#entry:not([hidden])) #entry #joinForm button svg {width:20px;height:20px;flex-basis:20px}
+/* Redesign palette and rounded silhouettes for every main-menu control. */
+#panel:has(#entry:not([hidden])) #entry :is(#create,#openRooms,#joinForm button){
+ background:linear-gradient(135deg,#8a52e8 0%,#5d2fb0 100%)!important;
+ border-radius:13px!important;border:none!important;color:#fff!important;
+ text-shadow:none!important;font-style:normal!important;
+}
+#panel:has(#entry:not([hidden])) #entry #nickname {
+ background:#100a1c!important;border:1px solid #392644!important;
+ border-radius:999px!important;padding-inline:16px!important;
+ font-weight:700!important;
+}
+#panel:has(#entry:not([hidden])) #entry #code {
+ background:#140e24!important;border:0!important;border-radius:11px!important;
+}
+#panel:has(#entry:not([hidden])) #entry :is(#nickname,#code):focus {
+ outline:2px solid #8a52e8!important;outline-offset:2px;box-shadow:none!important;
+}
+/* Restore the purple underline on text entry fields. */
+#panel:has(#entry:not([hidden])) #entry :is(#nickname,#code),
+#panel:has(#entry:not([hidden])) #entry :is(#nickname,#code):focus {
+ border:0!important;border-radius:6px!important;
+ box-shadow:inset 0 -2px #a16ce5!important;
+ outline:none!important;
+}
+/* Preview: softer action button colors. */
+#panel:has(#entry:not([hidden])) #entry :is(#create,#openRooms,#joinForm button){
+ background:linear-gradient(135deg,#60408d 0%,#3e275d 100%)!important;
+}
+
+#shell #panel:has(#entry:not([hidden])){width:min(360px,100%);height:510px;min-height:510px;padding:0 24px;border:1px solid #73608d;border-radius:28px;background:linear-gradient(165deg,#20162f,#0e0a19 52%);box-shadow:0 22px 65px #000b}
+#shell #panel:has(#entry:not([hidden])) #entry:before,#shell #panel:has(#entry:not([hidden])) #entry:after{display:none}
+#shell #panel:has(#entry:not([hidden])) #entry .divider{top:71px;height:110px}
+#shell #panel:has(#entry:not([hidden])) #entry .divider svg{width:142px;height:102px}
+#shell #panel:has(#entry:not([hidden])) #entry #nickname{top:152px;border-radius:10px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #create{top:206px;height:50px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #joinForm{top:324px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #joinForm button{font-size:13px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #code{min-width:0;border-radius:10px!important}
+#shell #panel:has(#entry:not([hidden])) #entry .publicSection{top:383px}
+#shell #panel:has(#entry:not([hidden])) #entry #openRooms{background:#211932!important;border:1px solid #594276!important;color:#dfccff!important}
+#shell #panel #entry .caption{display:block!important;position:absolute;top:125px;color:#dfd3f0;font:600 13px system-ui}
+#entry .split{position:absolute;top:282px;width:100%;display:flex;align-items:center;gap:12px;color:#bfaed4;font:600 13px system-ui}
+.split:before,.split:after{content:'';flex:1;height:1px;background:#423451}
+#shell #panel:has(#entry:not([hidden])) #entry #list{max-height:66px;overflow:auto}
+
+#shell #panel:has(#entry:not([hidden])){background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);border:1px solid #735b94}
+#shell #panel:has(#entry:not([hidden])) #entry .divider{top:50%;height:130px}
+#shell #panel:has(#entry:not([hidden])) #entry .divider svg{width:176px;height:127px}
+#shell #panel #entry .caption{top:23px}
+#shell #panel:has(#entry:not([hidden])) #entry #nickname{top:49px}
+#shell #panel:has(#entry:not([hidden])) #entry #create{top:103px}
+#shell #panel:has(#entry:not([hidden])) #entry .split{top:342px}
+#shell #panel:has(#entry:not([hidden])) #entry #joinForm{top:373px}
+#shell #panel:has(#entry:not([hidden])) #entry .publicSection{top:429px}
+
+#shell #panel #entry .publicSection #list:not([hidden]){position:absolute;bottom:100%;width:100%;max-height:160px;overflow:auto;background:#181127;z-index:5}
+
+
+#shell #panel #entry .caption {left:0;width:100%;text-align:center}

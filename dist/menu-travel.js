@@ -69,7 +69,7 @@
  const flights=['back','forward'].map(dir=>new Audio('flight-'+dir+'.wav'))
  const volume=document.getElementById('sound')
  const effects=document.getElementById('effects')
- function syncFlightVolume(){for(const clip of flights)clip.volume=.8*volume.valueAsNumber*effects.valueAsNumber/10000}
+ function syncFlightVolume(){for(const clip of flights)clip.volume=(document.hidden?0:.58)*volume.valueAsNumber*effects.valueAsNumber/10000}
  volume.addEventListener('input',syncFlightVolume)
  effects.addEventListener('input',syncFlightVolume)
  function flightSound(to){
@@ -81,6 +81,7 @@
   clip.play().catch(()=>{})
  }
 
+ window.syncFlightVolume=syncFlightVolume
  const panel=document.querySelector('#panel'),wall=document.querySelector('#wall')
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  let phase=0,previousTime
@@ -101,22 +102,16 @@
   }
   wall.style.rotate=roll*.52+'deg'
  }
- function travelCurve(distance){
-  const extra=Math.min(44,innerWidth*.062)/distance
-  function progress(t){
-   const ms=t*1750
-   if(ms<850)return (1+extra)*smooth(ms/850)
-   if(ms>=1420)return 1
-   const u=(ms-850)/570
-   return 1+extra*(1-u)**3*(1+3*u)
-  }
-  return progress
+ // Accelerate away, then coast into the last few pixels of the new panel.
+ function travelCurve(t){
+  if(t<.76)return 1.014*smooth(t/.76)
+  return 1+.014*(1-smooth((t-.76)/.24))
  }
  let landing=null
  window.lobbyFlight=(to,swap,overlay=null)=>{
   if(landing)landing()
   if(motion.matches){swap();return}
-  const dx=innerWidth*6*(to?1:-1)
+  const dx=innerWidth*2.12*(to?1:-1)
   let changed=false
   network.inert=practice.inert=true
   if(overlay)overlay.inert=true
@@ -139,9 +134,11 @@
   window.flyWall(dx,(k,done)=>{
    if(k>=.5)switchCard()
    const moving=overlay&&(changed===to)?overlay:room
-   moving.style.transform='translate3d('+dx*((changed?1:0)-k)+'px,0,0)'
+   const shift=dx*((changed?1:0)-k)
+   const arc=Math.min(1,Math.abs(shift)/innerWidth)
+   moving.style.transform='perspective(1050px) translate3d('+shift+'px,'+(-arc*16)+'px,'+(-arc*135)+'px) rotateY('+(-shift/innerWidth*21)+'deg) rotateZ('+(shift/innerWidth*4)+'deg)'
    if(done&&landing)landing()
-  },travelCurve(Math.abs(dx)),1750)
+  },travelCurve,1120)
  }
 
  function navigate(){

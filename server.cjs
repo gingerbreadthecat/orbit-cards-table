@@ -2,7 +2,7 @@ const http=require('node:http')
 const fs=require('node:fs')
 const path=require('node:path')
 const {Rooms}=require('./rooms.cjs')
-const types={mp4:'video/mp4',jpg:'image/jpeg',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav'}
+const types={webp:'image/webp',woff2:'font/woff2',mp4:'video/mp4',jpg:'image/jpeg',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav'}
 function server(rooms=new Rooms()){
  const app=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
@@ -26,7 +26,7 @@ function server(rooms=new Rooms()){
   }
   const file=req.url.split('?')[0].slice(1)||'index.html'
   const type=types[path.extname(file).slice(1)]
-  if(!type||!/^[-\w.]+$/.test(file)||req.method!=='GET')return res.writeHead(404).end()
+  if(!type||!/^(?:[-\w.]+|fonts\/[-\w]+\.woff2)$/.test(file)||req.method!=='GET')return res.writeHead(404).end()
   fs.readFile(path.join(__dirname,'dist',file),(err,data)=>{
    if(err)return res.writeHead(404).end()
    res.writeHead(200,{'Content-Type':type})

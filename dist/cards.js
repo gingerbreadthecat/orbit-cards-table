@@ -164,6 +164,7 @@ function fitHand(){
   const step=Math.min(width,(available-width)/Math.max(1,length-1));
   const offset=i%capacity-(length-1)/2;
   button.style.left=(available-width)/2+offset*step+'px';
+  if(i===0)hand.parentElement.style.setProperty('--first-card',hand.offsetLeft+parseFloat(button.style.left)+'px');
   button.style.bottom=base+(rows-1-row)*height*.5+'px';
   button.style.width=width+'px';
   button.style.height=height+'px';
@@ -226,18 +227,3 @@ const greenSnapImage=new Image()
 greenSnapImage.src='snap-green.png'
 const swapImage=new Image()
 swapImage.src=orbitArt.swap.slice(5,-2)
-async function orbitImpact(el,v){
- const r=el.getBoundingClientRect(),icon=document.createElement('div')
- Object.assign(icon.style,{position:'fixed',left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',translate:'-50% -50%',width:r.width+'px',aspectRatio:'1',pointerEvents:'none',zIndex:110,background:(v==='snap'&&el.classList.contains('c2')?'url(snap-green.png)':v==='jesus'&&el.classList.contains('c3')?'url(chaos-yellow.png)':v==='jesus'&&el.classList.contains('c2')?'url(chaos-green.png)':orbitArt[v])+' center/contain no-repeat',filter:'drop-shadow(0 0 12px '+({ufo:'cyan',snap:'violet',jesus:'gold',swap:'cyan',eye:'violet',shield:'aqua',comet:'orange'})[v]+')'})
- document.body.append(icon)
- const paths={
-  ufo:['scale(.5)','translate(-65%,-85%) rotate(-12deg)','translate(65%,-105%) rotate(12deg)','translateY(-240%) scale(.2)'],
-  comet:['translate(170%,-170%) scale(.3)','translate(75%,-75%)','scale(1.3)','scale(2.6)'],
-  snap:['rotate(-25deg) scale(.5)','rotate(-14deg) scale(1.7)','rotate(12deg) scale(2)','rotate(16deg) scale(2.4)'],
-  jesus:['scale(.4)','scale(1.45) rotate(-8deg)','scale(1.55) rotate(8deg)','scale(.8)'],
-  swap:['scale(.5)','scale(1.3) rotate(45deg)','scale(1.6) rotate(165deg)','scale(2) rotate(180deg)'],
-  shield:['scale(.3)','scale(1.7)','scale(1.2) rotateY(180deg)','scale(2) rotateY(360deg)'],
-  eye:['scaleY(.04)','scale(1.8)','scale(1.8,.12)','scale(2)']
- }
- try{await icon.animate(paths[v].map((transform,i)=>({transform,opacity:[.5,1,1,0][i]})),{duration:850,easing:'ease-in-out'}).finished}finally{icon.remove()}
-}

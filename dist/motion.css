@@ -1,0 +1,40 @@
+.orbitEmblem{
+ position:fixed;translate:-50% -50%;aspect-ratio:1;pointer-events:none;z-index:102;
+ background:center/contain no-repeat;filter:drop-shadow(0 3px 4px #0e0a26) drop-shadow(0 0 9px currentColor);
+}
+.orbitFinale{position:fixed;inset:0;pointer-events:none;z-index:125;display:grid;place-items:center}
+.orbitFinale canvas{position:absolute;width:100%;height:100%}
+.orbitFinale strong{
+ position:relative;max-width:92vw;text-align:center;overflow-wrap:anywhere;opacity:0;
+ color:#fff9dd;text-shadow:0 3px 1px #461b38,0 6px 15px #1b0d46,0 0 32px #ffae46;
+ font:900 clamp(25px,6.6vmin,82px)/1.14 system-ui;letter-spacing:-.03em;
+}
+body:has(.orbitFinale) #status{visibility:hidden}
+.flight,.dealStage .dealtCard{pointer-events:none;will-change:transform}
+.flight.flipping>div>.card[data-value]{display:grid;place-items:center}
+@keyframes orbit-choice{from{opacity:0;scale:.76;translate:0 10px}65%{scale:1.04}to{opacity:1;scale:1;translate:0}}
+@keyframes orbit-lift{from{scale:1}50%{scale:1.048}to{scale:1}}
+@media(prefers-reduced-motion:no-preference){
+ #hand .card[data-value]{transition:translate 230ms cubic-bezier(.16,.88,.25,1.3),box-shadow .19s,filter .23s}
+ #hand .card:enabled.picked{animation:orbit-lift 270ms ease-out;box-shadow:0 0 0 2px #fff3a7,0 8px 18px #090324aa,0 0 18px #ffd745aa}
+ #hand{transition:opacity .17s}
+ #actions button{animation:orbit-choice .25s backwards ease-out}
+ #actions button:nth-child(2){animation-delay:32ms}
+ #actions button:nth-child(3){animation-delay:64ms}
+ #actions button:nth-child(4){animation-delay:96ms}
+ #table .deck:enabled .lid{transition:translate .18s,filter .18s}
+ #table .deck:enabled:hover .lid{translate:0 -4%;filter:brightness(1.18)}
+ .seat .portrait,#ownBadge .portrait{transition:box-shadow .22s}
+}
+@media(prefers-reduced-motion:reduce){
+ #hand .card[data-value]{transition:none}
+ .orbit>span{transform:none!important}
+}
+
+.turnSpark{
+ position:fixed;z-index:96;pointer-events:none;translate:-100% -50%;transform-origin:right center;
+ width:clamp(16px,4vmin,44px);height:3px;border-radius:100%;
+ background:linear-gradient(90deg,transparent,#ffc85f99 62%,#fff6bb);
+ filter:drop-shadow(0 0 4px #ffb638)
+}
+.turnSpark:after{content:"";position:absolute;right:-1px;top:-1px;width:5px;height:5px;border-radius:50%;background:#fffadd}
