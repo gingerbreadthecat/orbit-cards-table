@@ -459,6 +459,8 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel #lobby #members .row{box-sizing:border-box;min-height:42px}
 #panel #lobby #members .emptySeat{justify-content:center;color:#aba6bf;background:transparent;border:1px dashed #504960;font-weight:600;pointer-events:none}
 
+/* Keep the transparent edges of the opponent fans inside the mobile viewport. */
+#board{position:absolute;inset:0;overflow:clip}
 #playArea{display:contents}
 #shell #network:not(:empty){
  position:fixed;z-index:20;inset:auto auto 8% 50%;translate:-50% 0;

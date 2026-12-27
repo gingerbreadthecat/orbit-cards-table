@@ -325,6 +325,8 @@ async function checkRematch(page,url,rooms){
  const heartbeat=setInterval(()=>keys.slice(1).forEach((_,i)=>send(i+1,'SYNC')),3000)
  try{
   await page.emulateMedia({reducedMotion:'reduce'})
+  room.settings.view='2d'
+  await page.setViewportSize({width:768,height:1024})
   await page.goto(url+'/arrows.svg')
   // A new tab has no session storage. Only the original browser may
   // recover this seat without knowing the private room's code.
@@ -403,6 +405,7 @@ async function checkRematch(page,url,rooms){
    send(i,'LEAVE')
    await page.waitForFunction(n=>displayed.players.length===n&&!pendingFrames,4-i)
    assert.equal(await page.locator('#players .seat').count(),3-i)
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),768)
    assert.equal(await page.evaluate(()=>displayed.game.id),rematch)
    assert.equal(room.state,'IN_PROGRESS')
   }
