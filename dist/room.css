@@ -776,28 +776,35 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  --menu-surface:#211932;
  --menu-edge:#594276;
  --menu-label:#dfccff;
- background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);
+ --menu-background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);
+ background:var(--menu-background);
  border:4px solid white;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
 }
-#shell #panel:has(#entry:not([hidden])) {height:526px;min-height:526px}
+/* Scale the card oval to the full menu, keeping the three eyes circular. */
+#shell #panel:has(#entry:not([hidden])) {
+ height:526px;min-height:526px;
+ --corner-control:161px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Cellipse cx='150' cy='200' rx='108' ry='182' transform='rotate(29 150 200)' fill='white'/%3E%3C/svg%3E") center/100% 100% no-repeat padding-box,
+  var(--menu-background);
+}
 #shell #panel #entry .caption {
- display:block!important;position:absolute;top:17px;left:0;width:100%;text-align:center;
+ display:block!important;position:absolute;top:13px;right:0;width:var(--corner-control);text-align:center;text-shadow:none;
  color:#dfd3f0;font:600 13px system-ui;
 }
 #shell #panel #entry .split {
- position:absolute;top:341px;width:100%;display:flex;align-items:center;
- gap:12px;color:#bfaed4;font:600 13px system-ui;
+ position:absolute;top:343px;left:0;width:100%;text-align:center;
+ color:#231736;font:700 13px system-ui;text-shadow:none;
 }
-.split::before,.split::after{content:'';flex:1;height:1px;background:#423451}
-#shell #panel:has(#entry:not([hidden])) #entry #nickname {top:49px;border-radius:10px!important}
-#shell #panel:has(#entry:not([hidden])) #entry #create {top:101px;height:50px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #nickname {top:39px;left:auto;right:0;width:var(--corner-control);border-radius:10px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #create {top:95px;height:50px!important}
 #shell #panel:has(#entry:not([hidden])) #entry #joinForm {
- top:369px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important;
+ top:374px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important;
 }
 #shell #panel:has(#entry:not([hidden])) #entry #joinForm button {font-size:13px!important}
 #shell #panel:has(#entry:not([hidden])) #entry #code {min-width:0;border-radius:10px!important}
-#shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:421px}
+#shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:430px}
 #shell #panel:has(#entry:not([hidden])) #entry #openRooms {
+ width:var(--corner-control)!important;margin:0 auto 0 0!important;
  background:var(--menu-surface)!important;border:1px solid var(--menu-edge)!important;color:var(--menu-label)!important;
 }
 #shell #panel #entry .publicSection #list:not([hidden],.empty-rooms) {
@@ -805,25 +812,23 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  overflow:auto;background:#181127;z-index:5;border:1px solid var(--menu-edge);border-radius:11px;
 }
 #shell #panel #entry .publicSection #list.empty-rooms {
- width:calc(100% - 46px);margin-top:11px;font-size:13px;color:var(--menu-label);
+ width:var(--corner-control);margin-top:6px;font-size:12px;color:var(--menu-label);
 }
 
 /* Corner symbols reuse the eye artwork from the deck. */
-#shell #panel #entry {--travel:0px!important}
+#shell #panel #entry {
+ --travel:0px!important;
+ --face-width:calc(100% + 28px); /* Include the two 14px panel insets. */
+ --corner-inset:calc(var(--face-width) * .03 - 14px);
+}
 #shell #panel #entry::before,#shell #panel #entry::after {
- width:45px;height:45px;background:var(--eye) center/contain no-repeat;
+ width:calc(var(--face-width) * .33);height:auto;aspect-ratio:1;background:var(--eye) center/contain no-repeat;
  pointer-events:none;animation:none;translate:none;
 }
-#shell #panel #entry::before {top:2px;left:-4px}
-#shell #panel #entry::after {bottom:2px;right:-4px;transform:rotate(180deg)}
+#shell #panel #entry::before {top:1%;left:var(--corner-inset)}
+#shell #panel #entry::after {bottom:1%;right:var(--corner-inset);transform:rotate(180deg)}
 #shell #panel #entry .divider {
- top:246px;isolation:isolate;pointer-events:none;background:none;
- --symbol:176px;--oval:116px;
-}
-#shell #panel #entry .divider::before {
- display:block;position:absolute;content:"";left:50%;top:50%;
- width:var(--oval);height:calc(var(--oval) * 1.59);background:white;border-radius:50%;
- transform:translate(-50%,-50%) rotate(29deg);z-index:-1;
+ top:48.6%;pointer-events:none;background:none;--symbol:222px;
 }
 #shell #panel #entry .divider svg {width:var(--symbol);height:calc(var(--symbol) * .72)}
 #shell #panel #entry .divider:not(:has(svg))::after {
@@ -832,7 +837,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 
 /* The return action uses the space reserved for the eye on the entry screen. */
-#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider {top:208px;--symbol:103px;--oval:64px}
+#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider {top:208px;--symbol:131px}
 #shell #panel #entry #resumeRoom{
  position:absolute;top:269px;left:0;width:100%;height:48px;z-index:2;
  display:flex;align-items:center;justify-content:center;gap:10px;
