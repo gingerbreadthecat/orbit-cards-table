@@ -368,8 +368,6 @@ function applyBoard(r,reset,notice=""){
   orbit.style.visibility=""
   pile.length=0
   deckPose=parseInt(g.id.slice(0,2),16)%3
-  spin.play()
-  orbit.style.visibility=''
   byId('settings').disabled=false
  }
  if(!pile.length||pile.at(-1).c!==g.top.c||pile.at(-1).v!==g.top.v){
@@ -381,8 +379,8 @@ function applyBoard(r,reset,notice=""){
  deck=new Array(g.deck)
  onlineRefill=g.refill??(pile.length>1)
  direction=g.dir
- orbit.classList.toggle('reverse',direction===-1)
- spin.updatePlaybackRate(direction)
+ syncOrbitDirection()
+ if(reset)spin.play()
  color=g.color
  debt=g.debt
  turn=localIndex(r,g.turn)

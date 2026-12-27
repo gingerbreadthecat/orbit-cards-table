@@ -564,14 +564,25 @@ const orbit=add('table','',null,'orbit');
 orbit.setAttribute('aria-hidden','true');
 const rotor=document.createElement('span');
 orbit.append(rotor);
+const spinPeriod=18000;
 const spin=rotor.animate(
  [{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],
- {duration:18000,iterations:Infinity,easing:'linear'}
+ {duration:spinPeriod,iterations:Infinity,easing:'linear'}
 );
+function syncOrbitDirection(){
+ const reverse=direction===-1;
+ orbit.classList.toggle('reverse',reverse);
+ const mode=reverse?'reverse':'normal';
+ if(spin.effect.getTiming().direction===mode)return;
+ // Keep the timeline moving forward even in reverse. Mirror the phase so
+ // the arrows keep their angle and can resume after any length of play.
+ const phase=(spin.currentTime??0)%spinPeriod;
+ spin.effect.updateTiming({direction:mode});
+ spin.currentTime=(spinPeriod-phase)%spinPeriod;
+}
 function reverseDirection(){
  direction*=-1;
- orbit.classList.toggle('reverse',direction===-1);
- spin.updatePlaybackRate(direction);
+ syncOrbitDirection();
 }
 const roundKey='orbit.round.v3:'+location.pathname+':'+count+':'+test+location.search;
 const gameViewKey=roundKey+':view';
@@ -625,8 +636,7 @@ function restoreRound(){
   angles.set(card,state.tilts[i]);
   if(state.choices[i]!=null)discardColors.set(card,state.choices[i]);
  });
- orbit.classList.toggle('reverse',direction===-1);
- spin.updatePlaybackRate(direction);
+ syncOrbitDirection();
  tick();
  return state;
 }
@@ -919,8 +929,7 @@ function end(message){
   direction=1;
   chainedPlayers.clear();
   deckPose=rollDeck();
-  orbit.classList.remove('reverse');
-  spin.playbackRate=1;
+  syncOrbitDirection();
   spin.play();
   remaining=45000;started=Date.now();
   byId('settings').disabled=false;

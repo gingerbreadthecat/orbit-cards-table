@@ -318,6 +318,8 @@ async function checkRematch(page,url,rooms){
  g.move=60
  g.start-=60000
  g.hands[0]=[{c:4,v:'swap'},{c:4,v:'eye'}]
+ g.hands[1]=[{c:g.color,v:'⇄'},{c:3,v:'2'}]
+ g.hands[3]=[{c:4,v:'✦'}]
  g.deck=[]
  g.pile.unshift({c:2,v:'3'},{c:1,v:'5'})
  const heartbeat=setInterval(()=>keys.slice(1).forEach((_,i)=>send(i+1,'SYNC')),3000)
@@ -359,7 +361,24 @@ async function checkRematch(page,url,rooms){
   assert.equal(g.pile.length,1)
   assert.equal(g.turn,1)
   assert.equal(await page.locator('#hand .card').count(),3)
-  console.log('Online rematch, winner nickname and empty deck after reload OK')
+  // A long spell in reverse used to run the infinite animation back to zero.
+  // Its next play() then threw, stranding the table on the victory screen.
+  const play=(seat,index)=>send(keys.indexOf(room.players[seat].key),'MOVE',{session:g.id,move:g.move,index,color:1})
+  play(1,0)
+  await page.waitForFunction(()=>displayed.game.move===62&&!pendingFrames)
+  assert.equal(g.dir,-1)
+  await page.evaluate(()=>{spin.currentTime=40})
+  await page.waitForTimeout(200)
+  const stillTurning=await page.evaluate(()=>spin.playState==='running'&&spin.currentTime>40)
+  play(0,1)
+  await page.waitForFunction(()=>displayed.game.move===63&&!pendingFrames)
+  play(3,0)
+  assert.equal(room.state,'FINISHED')
+  await page.waitForFunction(id=>displayed.game.id!==id&&!pendingFrames,g.id,{timeout:8500})
+  assert.ok(stillTurning,'reverse rotation stopped')
+  assert.ok(await page.evaluate(()=>spin.playState==='running'&&!orbit.classList.contains('reverse')&&
+   displayed.game.dir===1&&!displayed.game.alias&&byId('hand').querySelectorAll('.card').length===8))
+  console.log('Online rematch, prize, empty deck and reverse finish OK')
  }finally{
   clearInterval(heartbeat)
   keys.forEach((_,i)=>send(i,'LEAVE'))
