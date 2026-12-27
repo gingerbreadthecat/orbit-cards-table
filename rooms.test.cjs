@@ -202,11 +202,40 @@ function scenario(hands,color=0,dir=1){
  Object.assign(g,{hands,color,dir,pile:[card('1',color)]})
  return {g,send,play:()=>send(g.turn,'MOVE',{session,move:g.move,index:0,color:2}),sync:i=>send(i,'SYNC').game}
 }
-test('UFO reverse tie and own minimum',()=>{
- for(const size of [0,1,3]){
-  const h=[[card('ufo',1),...Array.from({length:size},()=>card())],[card()],[card()]]
-  scenario(h,1,-1).play()
-  assert.deepEqual(h.map(a=>a.length),size===0?[2,1,1]:[size,1,3])
+test('Phantom never draws for its sender, even on their last card',()=>{
+ for(const size of [0,1,2,4]){
+  const h=[[card('ufo',1),...Array.from({length:size},()=>card())],[card(),card()]]
+  const {g,play}=scenario(h,1)
+  const result=play()
+  assert.deepEqual(h.map(a=>a.length),[size,4])
+  assert.deepEqual(g.phantom,{target:1,count:2})
+  assert.equal(result.state,size===0?'FINISHED':'IN_PROGRESS')
+ }
+})
+test('Phantom chooses the smallest opposing hand, breaking ties in play order',()=>{
+ for(const dir of [1,-1]){
+  for(let player=0;player<4;player++){
+   const next=(player+dir+4)%4
+   const opposite=(player+2)%4
+   const last=(player-dir+4)%4
+   for(const tie of [false,true]){
+    const h=Array.from({length:4},()=>[card(),card()])
+    h[player]=[card('ufo',1),card()]
+    h[next].push(card())
+    if(!tie)h[opposite].push(card())
+    const {g,play,sync}=scenario(h,1,dir)
+    g.turn=player
+    const target=tie?opposite:last
+    const expected=h.map(a=>a.length)
+    expected[player]--
+    expected[target]+=2
+    play()
+    assert.deepEqual(g.hands.map(a=>a.length),expected)
+    assert.deepEqual(sync(target).phantom,{target,count:2})
+    assert.equal(g.turn,next)
+    assert.equal(g.debt,0)
+   }
+  }
  }
 })
 test('comet ignores shields, protects red symbols and sender',()=>{

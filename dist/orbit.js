@@ -48,9 +48,10 @@ const orbitRules={
   const n=hands.length
   const others=Array.from({length:n-1},(_,i)=>(player+dir*(i+1)+n)%n)
   if(value==='comet')return others.filter(i=>!hands[i].some(c=>c.c===0))
-  if(value!=='ufo')return []
-  const min=Math.min(...hands.map(h=>h.length))
-  return [others.find(i=>hands[i].length===min)??player]
+  if(value!=='ufo'||!others.length)return []
+  // Opponents are in turn order, so keep the first one on ties.
+  const target=others.reduce((best,i)=>hands[i].length<hands[best].length?i:best)
+  return [target]
  },
  reveal(hands,player,pick){
   hands.forEach((h,i)=>{
