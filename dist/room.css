@@ -1014,8 +1014,8 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 @layer lobbyTheme {
  #shell #panel #panelSettings {
-  color:#f1e5ff!important;background:linear-gradient(145deg,#71fada34,#251930)!important;
-  border:1px solid #71fada9c!important;border-radius:9px!important;
+  color:#f1e5ff!important;background:linear-gradient(145deg,#9db8ff34,#251930)!important;
+  border:1px solid #9db8ff9c!important;border-radius:9px!important;
   box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0006!important;
  }
 }

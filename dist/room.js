@@ -119,7 +119,7 @@ const panelSettings=button('',()=>{
 panelSettings.id='panelSettings'
 panelSettings.setAttribute('aria-label','Настройки звука')
 panelSettings.setAttribute('aria-haspopup','dialog')
-panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f1ecff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20M2 12h20M2 19h20"/><g stroke="#74ffdf" fill="#1e243b"><circle cx="8" cy="5" r="2.6"/><circle cx="16" cy="12" r="2.6"/><circle cx="9" cy="19" r="2.6"/></g></svg>'
+panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f1ecff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="8.94,4.61 10.01,4.25 10.10,1.57 13.90,1.57 13.99,4.25 15.06,4.61 16.07,5.11 18.03,3.28 20.72,5.97 18.89,7.93 19.39,8.94 19.75,10.01 22.43,10.10 22.43,13.90 19.75,13.99 19.39,15.06 18.89,16.07 20.72,18.03 18.03,20.72 16.07,18.89 15.06,19.39 13.99,19.75 13.90,22.43 10.10,22.43 10.01,19.75 8.94,19.39 7.93,18.89 5.97,20.72 3.28,18.03 5.11,16.07 4.61,15.06 4.25,13.99 1.57,13.90 1.57,10.10 4.25,10.01 4.61,8.94 5.11,7.93 3.28,5.97 5.97,3.28 7.93,5.11 8.94,4.61" stroke="#d7ddff" stroke-width="1.7" fill="#3c2958"/><path stroke-width="2.1" stroke="#83e7ff" d="M8.5 11v3m3.5-6v8m3.5-6v3.5"/></svg>'
 byId('entryFront').append(panelSettings)
 
 const lobbyEye=document.querySelector('#entry .divider')
