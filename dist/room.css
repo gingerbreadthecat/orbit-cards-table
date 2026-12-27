@@ -698,16 +698,18 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 #wall .floatCards{
  position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;
- perspective:1400px;perspective-origin:50% 46%
+ perspective:1400px;perspective-origin:50% 50%
 }
-#wall .floatCard.card[data-value]{
- position:absolute;left:0;top:0;width:var(--w,120px);height:auto;min-width:0;margin:0;
- box-sizing:border-box;display:flex;align-items:center;justify-content:center;
- aspect-ratio:.75;border:2px solid #fff;border-width:clamp(1.5px,calc(var(--w,120px) * .03),4px);
- border-radius:8%;box-shadow:0 12px 26px #0006;
- transform-origin:50% 50%;backface-visibility:visible;pointer-events:none;
- will-change:transform,filter
-}
+#wall .tumbler{position:absolute;left:50%;top:50%;width:180px;height:240px;--w:180px;transform-style:preserve-3d;will-change:transform}
+#wall .tumbler .floatCard.card[data-value], #wall .tumbler .back{
+   position:absolute;display:flex;align-items:center;justify-content:center;inset:0;aspect-ratio:auto;width:100%;height:100%;
+   border:6px solid #fff;box-sizing:border-box;border-radius:8%;backface-visibility:hidden;
+   box-shadow:0 0 0 .85px #cdc7ff,0 8px 26px #05061952;transform:translateZ(.82px);will-change:auto
+ }
+#wall .tumbler .back{transform:rotateY(180deg) translateZ(.82px);font:106px system-ui}
+#wall .finish{position:absolute;inset:-5px;pointer-events:none;border-radius:8%;z-index:5;
+   background:linear-gradient(138deg,#fff3 1%,transparent 23%,transparent 72%,#15124a45),linear-gradient(118deg,transparent 35%,#dceaff33 50%,transparent 63%) 50% 50%/330% 100%}
+#wall .tumbler.solid:before{content:'';position:absolute;inset:0;border-radius:8%;background:#cfcde1}
 
 /* Main card buttons styled like redesign. */
 @font-face{font-family:Manrope;src:url('fonts/manrope-cyrillic.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0400-052F}
@@ -776,7 +778,8 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  --menu-surface:#211932;
  --menu-edge:#594276;
  --menu-label:#dfccff;
- --menu-background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);
+ --menu-background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a) padding-box,
+  conic-gradient(#6596ff 0 20%,#60dcb7 30% 45%,#ffdc6b 55% 70%,#ff736c 80% 95%,#6596ff) border-box;
  background:var(--menu-background);
  border:4px solid transparent;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
 }
@@ -788,8 +791,8 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
   var(--menu-background);
 }
 #shell #panel #entry .caption {
- display:block!important;position:absolute;top:13px;right:0;width:var(--corner-control);text-align:center;text-shadow:none;
- color:#dfd3f0;font:600 13px system-ui;
+ display:block!important;position:absolute;top:12px;right:32px;width:141px;text-align:center;text-shadow:none;
+ color:#dfd3f0;font:600 12px system-ui;
 }
 #shell #panel #entry .split {
  position:absolute;top:343px;left:0;width:100%;text-align:center;
@@ -866,7 +869,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  max-width:95%;color:white;background:#382455;border:1px solid #735b94;
 }
 #shell #panel #lobby #copy {
- top:11px;right:0;height:32px;display:flex;gap:10px;
+ top:11px;right:41px;height:32px;display:flex;gap:10px;
 }
 #shell #panel #lobby :is(#copy,#warmup) svg {position:static;transform:none;flex:none}
 #shell #panel #lobby #options {gap:9px 10px}
@@ -975,4 +978,38 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  #lobby button:enabled:active {filter:brightness(.88)!important}
  @media(prefers-reduced-motion:reduce){#lobby button{transition:none!important}}
  #lobby button:focus-visible {outline:2px solid #e6d8ff!important;outline-offset:2px!important}
+}
+
+/* One settings button stays in the header as the card switches sides. */
+#shell #panel #panelSettings {
+ position:absolute;z-index:4;right:14px;top:6px;display:grid;place-items:center;
+ box-sizing:border-box;width:29px;height:29px;min-width:0;margin:0;padding:0!important;
+ color:#f1e5ff!important;background:linear-gradient(150deg,#39294f,#221932)!important;
+ border:1px solid #997ac1!important;border-radius:9px!important;
+ box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0006!important;
+}
+#shell #panel:has(#lobby:not([hidden])) #panelSettings {right:16px;top:11px;width:32px;height:32px}
+#shell #panel #panelSettings svg {position:static;transform:none;width:60%;height:60%;pointer-events:none}
+#shell #panel #panelSettings:focus-visible {outline:2px solid white!important;outline-offset:2px}
+#shell #panel #panelSettings:hover {filter:brightness(1.2)}
+#soundMenu {
+ box-sizing:border-box;width:min(338px,calc(100vw - 24px));max-height:calc(100dvh - 20px);
+ padding:17px;border-radius:22px;border:1px solid #8565ac;background:linear-gradient(155deg,#261939,#130e20);
+ box-shadow:0 12px 40px #000b;color:#f5efff;font:700 15px Manrope,system-ui,sans-serif;
+}
+#soundMenu::backdrop {background:#070419a6}
+#soundMenu h2 {text-align:center;font-size:19px;margin:0 0 12px}
+#soundMenu #preferences {width:100%;padding:2px 0 8px;border-radius:12px;background:#100b1bbb}
+#soundMenu #preferences summary {display:none}
+#soundMenu #preferences output {color:#cdb4fa}
+#soundMenu #preferences input {accent-color:#ba90f5}
+#soundMenu form {margin:14px 0 0}
+#soundMenu button {
+ width:100%;height:42px;border-radius:12px;border:1px solid #8564aa;cursor:pointer;
+ color:white;font:inherit;background:linear-gradient(112deg,#633f90,#442959);
+}
+@media (max-height:370px){
+ #soundMenu {padding:10px 14px}
+ #soundMenu h2 {margin-bottom:5px;font-size:17px}
+ #soundMenu form {margin-top:7px}
 }

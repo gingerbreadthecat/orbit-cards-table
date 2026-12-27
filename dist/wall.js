@@ -6,50 +6,84 @@
  const layer=document.createElement('div');
  layer.className='floatCards';
  layer.setAttribute('aria-hidden','true');
- const deck=[
-  {c:1,v:'+2',x:.085,y:.18,z:.62,rx:12,ry:-24,rz:-14,vx:.10,vy:.21,vz:.07,amp:1,ph:.4},
-  {c:3,v:'7',x:.895,y:.15,z:.14,rx:-16,ry:18,rz:16,vx:-.08,vy:-.17,vz:-.06,amp:.85,ph:2.1},
-  {c:4,v:'eye',x:.105,y:.55,z:-.42,rx:8,ry:32,rz:22,vx:.06,vy:.13,vz:.05,amp:.7,ph:4},
-  {c:2,v:'⇄',x:.91,y:.58,z:.6,rx:-10,ry:26,rz:-8,vx:-.09,vy:-.2,vz:.06,amp:1.05,ph:1.3},
-  {c:4,v:'shield',x:.21,y:.9,z:.3,rx:18,ry:-12,rz:12,vx:.07,vy:.16,vz:-.05,amp:.9,ph:5.2},
-  {c:1,v:'9',x:.81,y:.9,z:-.56,rx:-14,ry:-28,rz:-18,vx:-.06,vy:-.12,vz:.05,amp:.75,ph:3.3},
-  {c:0,v:'comet',x:.37,y:.07,z:-.74,rx:10,ry:14,rz:24,vx:.05,vy:.1,vz:-.04,amp:.6,ph:.9},
-  {c:4,v:'✦',x:.65,y:.08,z:.22,rx:-18,ry:-20,rz:-10,vx:-.07,vy:.15,vz:.06,amp:.85,ph:2.8},
-  {c:2,v:'5',x:.97,y:.82,z:-.1,rx:14,ry:8,rz:18,vx:.08,vy:-.14,vz:-.05,amp:.7,ph:4.7},
-  {c:3,v:'1',x:.03,y:.84,z:.04,rx:-8,ry:-30,rz:-16,vx:-.06,vy:.12,vz:.05,amp:.8,ph:1.8},
-  {c:4,v:'ufo',x:.76,y:.34,z:-.78,rx:12,ry:22,rz:10,vx:.05,vy:-.11,vz:.04,amp:.6,ph:5.8},
-  {c:0,v:'8',x:.25,y:.36,z:-.8,rx:-10,ry:-16,rz:-22,vx:-.05,vy:.11,vz:-.04,amp:.6,ph:3.9}
+
+ // Card ID, x, y, projected width, horizontal and vertical velocity, roll, pitch, yaw, spin per second, spin axis, depth change.
+ const specs=[
+  ['1ufo',.093,.326,.219,  .012,-.009,-23,10,-16, 30, .27,.96,-.38, .20],
+  ['0comet',.888,.241,.179,-.009,.021, 21,-19,17,-18, .34,.20,1,.28],
+  ['4eye',.816,.873,.166, .009,-.018,-24,24,17, 16, .37,-.28,1,-.25],
+  ['37',.157,.849,.157,-.008,-.023,16,-24,9,-41, .62,.82,.16,.17],
+  ['2snap',.259,.637,.107,-.002,.013,-16,27,22,19,.16,.89,.45,.32],
+  ['1+2',.728,.396,.095,-.005,-.022,31,9,-8,-38,1,.14,.42,-.22],
+  ['4shield',.237,.109,.081, .007,-.008,32,12,-23,18,.05,.22,1,.31],
+  ['3jesus',.935,.573,.092,-.002,.021,16,5,21,-47,.61,.89,.72,.24],
+  ['0⇄',.031,.615,.074,.009,-.018,24,22,-7,44,.8,.25,-.6,-.21],
+  ['25',.718,.715,.068,-.006,.016,-21,14,32,18,.54,.23,.87,.19],
+  ['4+4',.711,.049,.062,.007,.018,-24,-17,-9,24,.13,.86,.37,.31],
+  ['4swap',.311,.895,.064,.006,-.019,15,12,11,39,.2,.91,-.62,.29],
+  ['19',.335,.259,.055,-.007,.014,-35,7,9,24,.61,.14,-.94,.18]
  ];
- const cards=deck.map(spec=>{
-  const el=document.createElement('div');
-  face(el,{c:spec.c,v:spec.v});
-  el.classList.add('floatCard');
-  el.style.zIndex=String(Math.round(100+spec.z*40));
-  layer.append(el);
-  return {...spec,el};
+ let seed=711;
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ const tiny=['0⊘','3+2','2⇄','1ufo','18','04','4✦','3jesus','4shield','4eye','25','4swap'];
+ const points=[[.034,.095],[.145,.052],[.285,.323],[.21,.445],[.117,.63],[.343,.723],[.246,.965],[.04,.954],[.404,.049],[.595,.94],[.664,.275],[.809,.06],[.836,.469],[.938,.923],[.631,.663],[.96,.367],[.81,.67],[.977,.079],[.188,.751],[.304,.535],[.084,.443],[.682,.522],[.704,.944],[.531,.05],[.485,.975],[.283,.016],[.899,.774],[.065,.762],[.603,.132],[.397,.875],[.641,.835],[.641,.043]];
+ for(const [x,y] of points){
+  const u=rand();
+  specs.push([tiny[Math.floor(rand()*tiny.length)],x,y,.015+u*u*.03,(rand()-.5)*.011,(rand()-.5)*.017,rand()*138-69,rand()*79-37,rand()*130-65,rand()*38+12,rand()-.5,rand()-.5,rand()-.5,.2]);
+ }
+ const cards=specs.map(([id,x,y,size,dx,dy,rz,rx,ry,spin,ax,ay,az,dz],i)=>{
+  const el=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div');
+  el.className=i<10?'tumbler solid':'tumbler';
+  face(front,{c:Number(id[0]),v:id.slice(1)});
+  front.classList.add('floatCard');
+  back.className='back';
+  if(i<13){
+   const gloss=document.createElement('span');
+   gloss.className='finish';
+   front.append(gloss);back.append(gloss.cloneNode());
+  }
+  el.append(front,back);
+  const a=Math.min(1,.24+size*8.6);
+  if(i>=13){
+   Object.assign(el.style,{width:'54px',height:'72px'});
+   for(const node of [front,back]){node.style.fontSize='32px';node.style.borderWidth='2px'}
+  }
+  for(const node of [front,back])node.style.opacity=a;
+  return {el,front,back,x,y,size,dx,dy,rz,rx,ry,spin,ax,ay,az,dz,i,p:i*2.39};
  });
+ cards.slice().sort((a,b)=>a.size-b.size).forEach((c,n)=>{c.el.style.zIndex=n+1;layer.append(c.el)});
  wall.replaceChildren(layer);
- let vw=innerWidth,vh=innerHeight;
- addEventListener('resize',()=>{vw=innerWidth;vh=innerHeight;if(reduce.matches)render(time)});
+ let vw,vh,f,visible;
+ function layout(){
+  vw=innerWidth;vh=innerHeight;f=Math.max(vh*1.52,vw*1.08);
+  layer.style.perspective=f+'px';
+  visible=cards.filter(c=>{
+   c.el.hidden=vw<560&&c.i>=13&&c.i%2===1;
+   return !c.el.hidden;
+  });
+ }
+ layout();
+ addEventListener('resize',()=>{layout();if(reduce.matches)render(time)});
  const rad=Math.PI/180;
- function render(time){
-  const base=Math.max(58,Math.min(150,Math.min(vw,vh)*.2));
-  for(const card of cards){
-   const bob=Math.min(1,Math.min(vw,vh)/720);
-   const x=card.x*vw+Math.sin(time*(.19+card.vy*.22)+card.ph)*vw*.028*card.amp*bob
-    +Math.sin(time*.11+card.ph*1.9)*vw*.012*card.amp*bob;
-   const y=card.y*vh+Math.cos(time*(.23+card.vx*.25)+card.ph*1.3)*vh*.045*card.amp*bob
-    +Math.sin(time*.13+card.ph*.7)*vh*.016*card.amp*bob;
-   const rx=(card.rx+time*card.vx/rad)*rad+Math.sin(time*.37+card.ph)*14*rad;
-   const ry=(card.ry+time*card.vy/rad)*rad+Math.cos(time*.29+card.ph*1.7)*20*rad;
-   const rz=(card.rz+time*card.vz/rad)*rad+Math.sin(time*.24+card.ph*.6)*9*rad;
-   const width=base*(1+card.z*.55);
-   const blur=card.z>0?Math.pow(card.z,1.25)*8:0;
-   const tone=card.z<0?1+card.z*.12:1;
-   const light=tone*(.74+.12*Math.abs(Math.cos(ry)*Math.cos(rx)));
-   card.el.style.setProperty('--w',width.toFixed(1)+'px');
-   card.el.style.transform='translate3d('+(x-width/2).toFixed(1)+'px,'+(y-width/2*4/3).toFixed(1)+'px,0) rotateZ('+rz.toFixed(3)+'rad) rotateX('+rx.toFixed(3)+'rad) rotateY('+ry.toFixed(3)+'rad)';
-   card.el.style.filter='blur('+blur.toFixed(2)+'px) brightness('+light.toFixed(3)+')';
+ function render(t){
+  const unit=Math.min(vh, vw*.86);
+  const arc=Math.sin(t*.145)/.145,wave=1-Math.cos(t*.145);
+  for(const c of visible){
+   const {el,front,back,x,y,size,dx,dy,rz,rx,ry,spin,ax,ay,az,dz,i,p}=c;
+   const cx=(x-.5+dx*arc-.017*wave*Math.sin(p))*vw;
+   const cy=(y-.5+dy*arc+.04*wave*Math.cos(p))*vh;
+   const base=i>=13?54:180, scale=unit*size/base, d=1+dz*Math.sin(.153*t+p*.3);
+   const z=f*(1-1/d);
+   const roll=rz+Math.sin(p+t*.26)*10;
+   // Orient in the local view plane first, then tumble about a fixed axis through the center.
+   const tiltX=rx+Math.atan(cy/f)/rad, tiltY=ry-Math.atan(cx/f)/rad;
+   const phase=t*spin;
+   el.style.transform='translate3d('+(cx/d-base/2)+'px,'+(cy/d-base*2/3)+'px,'+z+'px) scale3d('+scale+','+scale+','+scale+') rotate3d('+[ax,ay,az,phase+'deg'].join(',')+') rotateZ('+roll+'deg) rotateY('+tiltY+'deg) rotateX('+tiltX+'deg)';
+   if(i<13){
+    const sweep=50+83*Math.sin((phase+ry)*rad+p*.7);
+    front.lastChild.style.backgroundPosition='center,'+sweep+'% center';
+    back.lastChild.style.backgroundPosition='center,'+(100-sweep)+'% center';
+   }
   }
  }
  let flight=null,last=performance.now(),time=0,frameId;

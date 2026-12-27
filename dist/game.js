@@ -488,7 +488,22 @@ let debt=0;
 const penalty=card=>card.v==='+2'||card.v==='+4';
 let context;
 let master;
-const soundtrack=new Audio('in-your-arms.mp3');
+const soundtrack=new Audio('impulse.mp3');
+let musicBus,musicDuck;
+let releaseAt=0;
+// The mastered track is -18 LUFS. At 80/100/75 the music plays near -33 LUFS,
+// just below the reference sequence of game sounds (-31.4 LUFS).
+const musicTrim=.30;
+function duckMusic(duration,delay=0){
+ if(!musicDuck||muted||soundtrack.paused||document.hidden)return;
+ const now=context.currentTime;
+ // A burst of cards should hold a single dip, never multiply dips together.
+ releaseAt=Math.max(releaseAt,now+delay+Math.min(.95,duration)+.045);
+ const level=musicDuck.gain;
+ level.cancelScheduledValues(now);
+ level.setTargetAtTime(.62,now,.023);
+ level.setTargetAtTime(1,releaseAt,.16);
+}
 soundtrack.loop=true;
 let muted=false;
 const volumeControls=[byId('sound'),byId('effects'),byId('music')];
@@ -499,8 +514,10 @@ function applyVolume(){
  muted=effects===0;
  window.syncFlightVolume?.();
  if(master)master.gain.setTargetAtTime(document.hidden?0:effects,context.currentTime,.015);
- soundtrack.volume=overall*byId('music').valueAsNumber/100;
- if(document.hidden||!soundtrack.volume)soundtrack.pause();
+ const music=document.hidden?0:overall*byId('music').valueAsNumber/100*musicTrim;
+ if(musicBus)musicBus.gain.setTargetAtTime(music,context.currentTime,.018);
+ else soundtrack.volume=music;
+ if(!music)soundtrack.pause();
  else if(soundtrack.paused)soundtrack.play().catch(()=>{});
  for(const input of volumeControls)byId(input.id+'Level').value=input.value+'%';
 }
@@ -519,6 +536,14 @@ function enableEffects(){
    master=context.createGain();
    master.gain.value=effectsVolume();
    foley.load(context,master);
+   // Web Audio keeps the music trim effective on mobile Safari as well.
+   if(context.createMediaElementSource){
+    musicBus=context.createGain();
+    musicBus.gain.value=0;
+    musicDuck=context.createGain();
+    context.createMediaElementSource(soundtrack).connect(musicBus).connect(musicDuck).connect(context.destination);
+    soundtrack.volume=1;
+   }
   }
   if(context.state==='suspended'||context.state==='interrupted')context.resume().catch(()=>{});
  }
@@ -579,7 +604,7 @@ document.addEventListener('compositionend',e=>soundEdit(e.target,false));
 document.addEventListener('click',event=>{
  const control=event.target.closest('button, summary, a');
  if(!control||control.disabled||control.id==='sound'||control.closest('#hand')||control.classList.contains('deck'))return;
- uiSound(control.id==='settings'?'open':control.closest('form[method="dialog"]')?'close':'click');
+ uiSound(control.id==='settings'||control.id==='panelSettings'?'open':control.closest('form[method="dialog"]')?'close':'click');
 });
 function lock(){
  // The timer and the no-legal-card delay can expire during the same flight.

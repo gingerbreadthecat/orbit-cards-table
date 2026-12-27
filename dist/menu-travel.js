@@ -77,6 +77,7 @@
   for(const clip of flights)clip.pause()
   const clip=flights[Number(to)]
   if(!clip.volume)return
+  duckMusic(.82)
   clip.currentTime=0
   clip.play().catch(()=>{})
  }

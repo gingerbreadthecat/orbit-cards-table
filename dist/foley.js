@@ -42,6 +42,7 @@ const foley=(()=>{
   const [offset,length]=cues[id];
   const start=context.currentTime+delay;
   const duration=Math.min(length/rate,limit);
+  duckMusic(duration,delay);
   const clip=context.createBufferSource(),gain=context.createGain();
   clip.buffer=buffer;
   clip.playbackRate.value=rate;

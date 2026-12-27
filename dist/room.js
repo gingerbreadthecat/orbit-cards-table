@@ -96,6 +96,32 @@ function button(text,run,style=''){
  el.className=style
  return el
 }
+// Reuse the game's live volume controls, including saved values and mute.
+const soundMenu=document.createElement('dialog')
+soundMenu.id='soundMenu'
+soundMenu.setAttribute('aria-labelledby','soundHeading')
+soundMenu.innerHTML='<h2 id="soundHeading">Настройки звука</h2><form method="dialog"><button>Готово</button></form>'
+document.body.append(soundMenu)
+const preferences=byId('preferences')
+const pauseSlot=preferences.previousElementSibling
+function restorePreferences(){
+ if(soundMenu.contains(preferences)){
+  preferences.open=false
+  pauseSlot.after(preferences)
+ }
+}
+soundMenu.addEventListener('close',()=>{if(!soundMenu.open)restorePreferences()})
+const panelSettings=button('',()=>{
+ soundMenu.querySelector('form').before(preferences)
+ preferences.open=true
+ soundMenu.showModal()
+})
+panelSettings.id='panelSettings'
+panelSettings.setAttribute('aria-label','Настройки звука')
+panelSettings.setAttribute('aria-haspopup','dialog')
+panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M9.8 2.4Q12 1.7 14.2 2.4L14.9 5Q15.6 5.3 16.4 5.9L19 5.3Q20.9 6.7 21.3 9L19.42 10.83Q19.58 12 19.42 13.17L21.3 15Q20.9 17.3 19 18.7L16.4 18.1Q15.6 18.7 14.9 19L14.2 21.6Q12 22.3 9.8 21.6L9.1 19Q8.4 18.7 7.6 18.1L5 18.7Q3.1 17.3 2.7 15L4.58 13.17Q4.42 12 4.58 10.83L2.7 9Q3.1 6.7 5 5.3L7.6 5.9Q8.4 5.3 9.1 5Z"/><circle cx="12" cy="12" r="3.3"/></svg>'
+byId('panel').append(panelSettings)
+
 const lobbyEye=document.querySelector('#entry .divider')
 const resumeRoom=button('Вернуться за стол',()=>net.resume(net.resumeCode))
 resumeRoom.id='resumeRoom'
@@ -269,6 +295,10 @@ async function prepare(session){
 }
 function showRoom(r,enter=false){
  const active=r.state==='IN_PROGRESS'||(r.state==='FINISHED'&&r.game)
+ if(active||r.state==='STARTING'){
+  soundMenu.close()
+  restorePreferences()
+ }
  if(!active)nicknameDialog.close()
  if(!active)byId('menu').close()
  const host=r.players[0].id===r.me
