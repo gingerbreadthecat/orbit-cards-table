@@ -53,24 +53,67 @@ function rollDeck(){
 }
 let deckPose=rollDeck();
 let onlineRefill=false;
+// Decorative layers never expose the draw order. Only played cards get faces.
+function floatPile(draw){
+ const table=byId('table');
+ const kind=draw?'drawDepth':'discardDepth';
+ table.querySelector('.'+kind)?.remove();
+ if(motion.reduce.matches)return;
+ const cards=draw?deck:pile;
+ const size=Math.min(7,cards.length-3);
+ if(size<=0)return;
+ const group=document.createElement('div');
+ group.className='pileDepth '+kind;
+ group.setAttribute('aria-hidden','true');
+ table.prepend(group);
+ for(let i=0;i<size;i++){
+  const el=document.createElement('div');
+  if(draw)el.className='back';
+  else face(el,cards[cards.length-3-size+i]);
+  group.append(el);
+  const frames=[];
+  const depth=i/6,side=draw?1:-1;
+  for(let j=0;j<=32;j++){
+   const a=j*Math.PI/16+i*2.4+(draw?1.7:0);
+   const x=side*(17+(42-14*depth)*Math.cos(a));
+   const y=25-13*depth+(20-6*depth)*Math.sin(a);
+   const z=.61+.22*depth+.05*Math.cos(a);
+   const tilt=side*(12+34*Math.sin(a+.6));
+   frames.push({transform:'translate('+x+'%,'+y+'%) perspective(480px) scale('+z+') rotateZ('+tilt+'deg) rotateY('+(28*Math.sin(a+.8))+'deg) rotateX('+(28+16*Math.cos(a))+'deg)'});
+  }
+  // Keep the phase continuous across board re-renders.
+  const drift=el.animate(frames,{duration:6800+i*190,iterations:Infinity});
+  drift.startTime=0;
+ }
+}
+async function gatherDepth(){
+ const moves=[];
+ for(const el of document.querySelectorAll('#table .pileDepth>*')){
+  const transform=getComputedStyle(el).transform;
+  for(const a of el.getAnimations())a.cancel();
+  if(!motion.reduce.matches)moves.push(el.animate([{transform,opacity:1},{transform:'none',opacity:0}],
+   {duration:320,fill:'forwards',easing:'ease-in'}).finished.catch(()=>{}));
+ }
+ await Promise.all(moves);
+}
 function paintDeck(stack,refillAvailable=false){
+ floatPile(true);
  stack.dataset.pose=deckPose;
  stack.replaceChildren();
  // Keep a visible draw target when the next draw will recycle the discards.
  const size=deck.length||(refillAvailable?1:0);
- const layers=Math.ceil(size/2);
+ const layers=Math.min(3,size);
  for(let i=0;i<layers;i++){
   const layer=document.createElement('i');
-  const top=i===layers-1;
-  layer.className=top?'back lid':'edge';
-  const height=top?size-1:i*2;
-  layer.style.bottom=height*.64+'%';
+  layer.className=i===layers-1?'back lid':'back underCard';
+  layer.style.setProperty('--tilt',i===layers-1?'0deg':i?'16deg':'-16deg');
   stack.append(layer);
  }
 
 }
 async function refill(){
  if(online||deck.length||pile.length<2)return;
+ await gatherDepth();
  deck=shuffle(pile.splice(0,pile.length-1));
  deckPose=rollDeck();
  showPile();
@@ -89,6 +132,7 @@ async function animateRefill(stack){
   transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) '+frame.transform
  })),{duration:motion.reduce.matches?100:640}).finished;
  motion.settle(stack);
+ floatPile(true);
 }
 
 function ahead(n){return (turn+n*direction+count*2)%count}
@@ -356,7 +400,7 @@ function showChains(lockingPlayer){
  document.querySelectorAll('.cardChains').forEach(el=>el.remove());
  const local=test?0:turn;
  if(chainedPlayers.has(local))addChains(byId('hand'),local===lockingPlayer);
- document.querySelectorAll('[data-player]').forEach(seat=>{
+ document.querySelectorAll('#players [data-player]').forEach(seat=>{
   if(chainedPlayers.has(Number(seat.dataset.player)))addChains(seat.querySelector('.fan'),Number(seat.dataset.player)===lockingPlayer);
  });
 }
@@ -393,20 +437,41 @@ const ownBadge=document.createElement('div');
 ownBadge.id='ownBadge';
 ownBadge.innerHTML='<div class="portrait"></div><span></span>';
 byId('hand').after(ownBadge);
-function seatLabel(seat,player,n){
+const nameSizer=new ResizeObserver(entries=>{
+ for(const {target,contentRect} of entries){
+  const name=target.querySelector('bdi');
+  if(name&&name.offsetWidth)name.style.scale=Math.min(1,contentRect.width/name.offsetWidth)+' 1';
+ }
+});
+function setCardCount(badge,n){
+ const counter=badge.querySelector('b');
+ counter.textContent=n;
+ counter.setAttribute('aria-label','Карт на руках: '+n);
+}
+function seatLabel(seat,player,n,text=playerName(player)){
  const label=seat.querySelector('span');
  const count=document.createElement('b');
- count.textContent=n;
- label.replaceChildren(playerName(player),count);
+ const name=document.createElement('bdi');
+ name.textContent=text;
+ if(online)name.dataset.seatName=player;
+ label.replaceChildren(name,count);
+ setCardCount(seat,n);
+ nameSizer.unobserve(label);
+ nameSizer.observe(label);
 }
 function seats(){
  const ownName=online?roomNames[0]:test?(sessionStorage.playerName||localStorage.getItem('orbitNickname')||'Вы'):playerName(turn);
- ownBadge.lastElementChild.textContent=ownName||'Вы';
+ const self=test?0:turn;
+ seatLabel(ownBadge,self,hands[self].length,ownName||'Вы');
  const ownAvatar=online?roomAvatars[0]:test?(localStorage.getItem('orbitAvatar')?.startsWith('data:image/jpeg;base64,')?localStorage.getItem('orbitAvatar'):Number(localStorage.getItem('orbitAvatar'))):turn;
  setPortrait(ownBadge.firstElementChild,ownAvatar??0);
+ ownBadge.dataset.player=self;
  ownBadge.classList.toggle('active',!test||turn===0);
  const players=byId('players');
- while(players.childElementCount>count-1)players.lastElementChild.remove();
+ while(players.childElementCount>count-1){
+  nameSizer.unobserve(players.lastElementChild.querySelector('span'));
+  players.lastElementChild.remove();
+ }
  const places={2:['me','north'],3:['me','west','east'],4:['me','west','north','east']};
  places[count].forEach((place,offset)=>{
   if(offset===0)return;
@@ -414,8 +479,8 @@ function seats(){
   const seat=players.children[offset-1]||document.createElement('div');
   seat.className='seat '+place+(player===turn?' active':'');
   seat.dataset.player=player;
-  if(!seat.firstChild)seat.innerHTML='<div></div><span></span>';
-  const portrait=seat.firstElementChild;
+  if(!seat.firstChild)seat.innerHTML='<div class="identity"><div></div><span></span></div>';
+  const portrait=seat.firstElementChild.firstElementChild;
   portrait.className='portrait p'+player;
   const avatar=online?(roomAvatars[player]??player):player;
   if(portrait.dataset.avatar!==String(avatar))setPortrait(portrait,avatar);
@@ -437,8 +502,9 @@ const discardColors=new WeakMap();
 const colorBurst=motion.colorBurst;
 function showPile(){
  const table=byId('table');
- table.querySelectorAll('.card').forEach(el=>el.remove());
- for(const card of pile.slice(-4)){
+ table.querySelectorAll(':scope > .card').forEach(el=>el.remove());
+ floatPile(false);
+ for(const card of pile.slice(-3)){
   const el=add('table','');
   face(el,discardColors.has(card)?{...card,c:discardColors.get(card)}:card);
   el.style.setProperty('--tilt',angles.get(card)+'deg');
@@ -461,7 +527,7 @@ async function drawTo(player,n,received=[]){
   hands[player].sort(compareCards);
   total++;
   byId('status').textContent=playerName(player)+' · добор '+total+' / '+n;
-  const seat=document.querySelector('#players .p'+player)?.parentElement;
+  const seat=document.querySelector('#players .p'+player)?.closest('.seat');
   let dest=own?hand:seat.querySelector('.fanSlot i')||seat.querySelector('.portrait');
   // Never infer an opponent's face from a deck entry or uncover a pass-and-play hand.
   const show=own&&test&&!!next;
@@ -616,7 +682,7 @@ const orbit=add('table','',null,'orbit');
 orbit.setAttribute('aria-hidden','true');
 const rotor=document.createElement('span');
 orbit.append(rotor);
-const spinPeriod=18000;
+const spinPeriod=12000;
 const spin=rotor.animate(
  [{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],
  {duration:spinPeriod,iterations:Infinity,easing:'linear'}
@@ -896,9 +962,18 @@ async function resolve(i,c,played=null,target=null,newHand=null){
  const angle=nextAngle();
  let source=byId('hand').children[i];
  if(botTurn()){
-  source=document.querySelector('#players .p'+player).parentElement.querySelector('.fanSlot i');
+  source=document.querySelector('#players .p'+player).closest('.seat').querySelector('.fanSlot i');
 }
- await motion.fly(source,discard,false,angle,card);
+ // fly reads the source geometry synchronously. The opponent's visible
+ // hand is a canvas, so hiding its invisible flight anchor is insufficient.
+ const flight=motion.fly(source,discard,false,angle,card);
+ const remainingCards=hands[player].length-1;
+ if(botTurn()){
+  const seat=source.closest('.seat');
+  setCardCount(seat,remainingCards);
+  if(!remainingCards)seat.querySelector('.fan').style.visibility='hidden';
+ }else setCardCount(ownBadge,remainingCards);
+ await flight;
  if(!botTurn())motion.reflow(()=>source.remove());
  hands[player].splice(i,1);
  delete card.viewers;
@@ -914,8 +989,8 @@ async function resolve(i,c,played=null,target=null,newHand=null){
   chainedPlayers.add(ahead(1));
   showChains(ahead(1));
  }
- await motion.impact(landed,card.v,card.c===4);
  seats();
+ await motion.impact(landed,card.v,card.c===4);
  if(card.v==='snap'){
   const lost=online?newHand:orbitRules.snap(hands,pile,n=>Math.floor(Math.random()*n))[test?0:player];
   await animateSnap(lost).catch(console.error);
@@ -994,6 +1069,7 @@ async function collectCards(){
  lock();
  clearTimeout(turnTimer);
  byId('status').textContent='Собираем карты';
+ await gatherDepth();
  const stage=document.createElement('div');
  stage.className='dealStage';
  const pack=document.createElement('div');
@@ -1024,7 +1100,7 @@ async function collectCards(){
  }
  try{
   gather(document.querySelector('#table .deck'),5);
-  gather(document.querySelector('#table .topCard'),4);
+  for(const el of document.querySelectorAll('#table > .card'))gather(el,1);
   for(const seat of document.querySelectorAll('#players .seat'))gather(seat.querySelector('.fan'),hands[+seat.dataset.player].length);
   for(const el of byId('hand').querySelectorAll('.card'))if(el.style.visibility!=='hidden')gather(el,1);
   foley.shuffle();
@@ -1172,6 +1248,7 @@ async function animateSwap(a,b){
 
 async function animateRedeal(newHand){
  if(motion.reduce.matches)return;
+ await gatherDepth();
  const hand=byId('hand'),status=byId('status');
  const opponents=[...document.querySelectorAll('#players .seat')];
  const stage=document.createElement('div'),pack=document.createElement('div');
@@ -1210,6 +1287,7 @@ async function animateRedeal(newHand){
    }
    updateSeat(seat,0);
   }
+  setCardCount(ownBadge,0);
   hand.replaceChildren();
   const deckRect=document.querySelector('#table .deck').getBoundingClientRect();
   while(layers.length<total)gather(deckRect,0,1,320+35*(total-layers.length));
@@ -1240,7 +1318,7 @@ async function animateRedeal(newHand){
    outgoing.push(el.animate(motion.path(x,dy,scale,angle,0,-dy*.11,'deal'),{duration:371}).finished.then(()=>{
     el.remove();
     if(seat)updateSeat(seat,round+1);
-    else dest.style.visibility='';
+    else {dest.style.visibility='';setCardCount(ownBadge,round+1)}
    }));
    await new Promise(done=>setTimeout(done,interval));
   }
@@ -1290,12 +1368,13 @@ async function openingDeal(){
   foley.land(x/innerWidth,true);
   card.remove();
   if(seat)updateSeat(seat,round+1);
-  else target.style.visibility='';
+  else {target.style.visibility='';setCardCount(ownBadge,round+1)}
  }
  try{
   table.style.visibility='hidden';
   status.textContent='Перемешиваем карты';
   cards.forEach(card=>card.style.visibility='hidden');
+  setCardCount(ownBadge,0);
   opponents.forEach(seat=>updateSeat(seat,0));
   foley.shuffle();
   for(let pass=0;pass<2;pass++)await Promise.all([...pack.children].map((el,i)=>motion.riffle(el,i,pass)));

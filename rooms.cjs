@@ -422,5 +422,4 @@ class Rooms{
   return snapshot()
  }
 }
-module.exports={Rooms,deal,validate,transition,legal}
-
+module.exports={Rooms,seatTimeout,deal,validate,transition,legal}

@@ -1,0 +1,1 @@
+ALTER TABLE "orbit_snapshots" ENABLE ROW LEVEL SECURITY;

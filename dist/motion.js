@@ -59,8 +59,8 @@ const motion=(()=>{
   const before=previousSeat;
   previousSeat=player;
   if(before!==undefined){
-   const origin=document.querySelector('#table .topCard');
-   if(origin&&origin.getBoundingClientRect().width){
+   const origin=document.querySelector('[data-player="'+before+'"] .portrait');
+   if(origin&&origin!==target&&origin.getBoundingClientRect().width){
     const [x,y]=center(origin),[tx,ty]=center(target);
     const dx=tx-x,dy=ty-y;
     const indicator=document.createElement('i');
@@ -74,7 +74,7 @@ const motion=(()=>{
      const a=Math.atan2(dy,dx)+.42*Math.cos(Math.PI*u);
      return {transform:'translate('+px+'px,'+py+'px) rotate('+a+'rad) scaleX('+(1+arc)+')',opacity:Math.min(1,arc*2)};
     });
-    indicator.animate(frames,{duration:340}).finished.finally(()=>indicator.remove());
+    indicator.animate(frames,{duration:620}).finished.finally(()=>indicator.remove());
    }
   }
   target.animate([{scale:'.88'},{scale:'1.13',offset:.47},{scale:'1'}],{duration:445,easing:'ease-out'});
@@ -96,7 +96,13 @@ const motion=(()=>{
   const endWidth=(toHand?target.querySelector('.card')?.offsetWidth:target.offsetWidth)||w;
   const startAngle=parseFloat(drawing?getComputedStyle(source).getPropertyValue('--angle'):source.style.rotate)||0;
   if(flat&&!drawing)angle=0;
-  const duration=reduce.matches?80:dropped?178:fast?282:drawing?425:art?532:396;
+  if(reduce.matches){
+   if(!drawing)source.style.visibility='hidden';
+   foley.slide(drawing,x/innerWidth-.5);
+   foley.land(tx/innerWidth-.5,drawing);
+   return;
+  }
+  const duration=dropped?178:fast?282:drawing?425:art?532:396;
   const ghost=document.createElement('div');
   ghost.className=card?'flight flipping':'flight back';
   ghost.setAttribute('aria-hidden','true');
@@ -118,7 +124,7 @@ const motion=(()=>{
   const side=(tx-x<0?-1:1);
   const bend=side*Math.min(w*(art?.74:.39),Math.hypot(tx-x,ty-y)*.17);
   foley.slide(drawing,x/innerWidth-.5);
-  const frames=reduce.matches?[{opacity:0},{opacity:0}]:path(tx-x,ty-y,endWidth/w,angle,startAngle,bend,art&&!drawing?'art':'play');
+  const frames=path(tx-x,ty-y,endWidth/w,angle,startAngle,bend,art&&!drawing?'art':'play');
   try{
    await ghost.animate(frames,{duration,fill:'forwards'}).finished;
    foley.land(tx/innerWidth-.5,drawing);

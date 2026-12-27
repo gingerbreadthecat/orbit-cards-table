@@ -2,9 +2,13 @@
   "name": "orbit-cards-table",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "test": "node --test shared.test.cjs rooms.test.cjs",
+    "test": "node --test shared.test.cjs rooms.test.cjs db.test.cjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:import": "node import.cjs",
     "measure": "node checks.mjs measure",
     "test:fx": "node checks.mjs fx",
     "test:audio": "node checks.mjs audio",
@@ -12,11 +16,17 @@
     "atlas": "node checks.mjs atlas"
   },
   "dependencies": {
-    "pixi.js": "^8.16.0"
+    "@neondatabase/serverless": "^1.2.2",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "pixi.js": "^8.16.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "drizzle-kit": "^0.31.11",
+    "playwright-core": "^1.56.0",
     "typescript": "~5.9.3",
-    "vite": "^7.3.0",
-    "playwright-core": "^1.56.0"
+    "vite": "^7.3.0"
   }
 }

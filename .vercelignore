@@ -7,13 +7,6 @@ shared.test.cjs
 
 node_modules/
 checks.mjs
-package.json
-pnpm-lock.yaml
-vite.config.mjs
-tsconfig.json
-wall-render.ts
-.npmrc
-pnpm-workspace.yaml
 probe.mjs
 flight-probe.mjs
 vertical.mjs
@@ -28,3 +21,16 @@ vertical.mjs
 /dist/menu-concept.html
 /dist/menu-center-preview.html
 /Orbit-Highlights.mp4
+
+.env*
+db.test.cjs
+import.cjs
+drizzle/
+drizzle.config.js
+MIGRATION.md
+match.test-helper.cjs
+room-checks.cjs
+room-bench.cjs
+upgrade-rooms.cjs
+client-neon.test.cjs
+events.test.cjs

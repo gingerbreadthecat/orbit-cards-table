@@ -1,6 +1,7 @@
 const {run}=require('../shared.cjs')
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
+ if(process.env.ROOM_STORAGE==='paused')return res.status(503).json({error:'Временная ошибка подключения'})
  if(req.method!=='POST')return res.status(405).end()
  const data=req.body
  if(!req.headers['content-type']?.match(/^application\/json(?:;|$)/i)||!data||typeof data.action!=='string'||Buffer.byteLength(JSON.stringify(data))>32768)

@@ -243,6 +243,7 @@ function controls(){
 byId('openRooms').onclick=()=>{
  const list=byId('list')
  list.hidden=!list.hidden
+ if(!list.hidden)net.poll()
  byId('openRooms').setAttribute('aria-expanded',String(!list.hidden))
 
 }
@@ -437,6 +438,7 @@ function applyBoard(r,reset,notice=""){
  render(notice)
 }
 async function refillOnline(){
+ await gatherDepth()
  pile.splice(0,pile.length-1)
  deck=new Array(Math.max(1,net.state?.game?.deck||1))
  deckPose=rollDeck()
@@ -561,6 +563,7 @@ if(savedRoomView&&!savedRoomView.key){
 }
 controls()
 net.poll()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)net.poll()})
 
 byId('code').addEventListener('input',()=>{byId('code').value=byId('code').value.replace(/[^0-9]/g,'').slice(0,6)})
 

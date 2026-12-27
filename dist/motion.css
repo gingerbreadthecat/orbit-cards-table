@@ -37,4 +37,4 @@ body:has(.orbitFinale) #status{visibility:hidden}
  background:linear-gradient(90deg,transparent,#ffc85f99 62%,#fff6bb);
  filter:drop-shadow(0 0 4px #ffb638)
 }
-.turnSpark:after{content:"";position:absolute;right:-1px;top:-1px;width:5px;height:5px;border-radius:50%;background:#fffadd}
+.turnSpark:after{content:"";position:absolute;right:-11px;top:-9px;width:22px;height:22px;background:#fffadd;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}

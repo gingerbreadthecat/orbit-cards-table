@@ -35,6 +35,88 @@ class Connection{
   this.busy=false
   this.online=false
   this.clockOffset=0
+  this.sequence=0
+  this.backoff=1000
+ }
+ connectEvents(){
+  if(!this.state||this.socket||typeof WebSocket==='undefined'||location.protocol!=='https:'||
+     Date.now()<(this.retryAt||0))return
+  let socket
+  try{socket=new WebSocket('wss://'+location.host+'/api/events')}
+  catch{this.retryAt=Date.now()+30000;return}
+  this.socket=socket
+  const fail=()=>{
+   if(this.socket!==socket)return
+   this.disconnectEvents()
+   this.retryAt=Date.now()+this.backoff
+   this.backoff=Math.min(30000,this.backoff*2)
+   if(this.state)this.schedule(50)
+  }
+  socket.onclose=socket.onerror=fail
+  socket.onopen=()=>{if(this.socket===socket)this.schedule(0)}
+  socket.onmessage=event=>{
+   if(this.socket!==socket)return
+   try{
+    const msg=JSON.parse(event.data)
+    if(Number.isSafeInteger(msg.changed)){
+     if(!msg.changed||msg.changed>this.state.rev){
+      this.dirty=true
+      if(!this.pending&&!this.busy)this.schedule(0)
+     }
+     return
+    }
+    const p=this.pending
+    if(!p||msg.id!==p.id||!msg.result)return fail()
+    clearTimeout(p.timer)
+    this.pending=null
+    this.live=true
+    this.backoff=1000
+    const r=msg.result
+    if(Number.isFinite(r.serverTime))r.clockOffset=r.serverTime-Math.round((p.start+Date.now())/2)
+    p.resolve(r)
+   }catch{fail()}
+  }
+ }
+ disconnectEvents(){
+  const socket=this.socket
+  this.socket=null
+  this.live=false
+  this.dirty=false
+  if(this.pending){
+   clearTimeout(this.pending.timer)
+   this.pending.reject(Error('Socket closed'))
+   this.pending=null
+  }
+  socket?.close()
+ }
+ async sync(payload){
+  const socket=this.socket
+  if(socket?.readyState!==1||this.pending)return request(payload)
+  const id=++this.sequence
+  try{
+   return await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Socket timeout')),this.live?1200:2200)
+    this.pending={id,start:Date.now(),timer,resolve,reject}
+    socket.send(JSON.stringify({id,key:payload.key,rev:payload.rev,compact:payload.compact,finished:payload.finished}))
+   })
+  }catch{
+   if(socket===this.socket){
+    this.disconnectEvents()
+    this.retryAt=Date.now()+2000
+   }
+   if(payload.key!==this.key)throw Error('Seat changed')
+   return request(payload)
+  }
+ }
+ nextCheck(){
+  if(!this.state)return
+  if(!this.live)return document.hidden?1200:450
+  if(['FINISHED','STARTING'].includes(this.state.state))return 450
+  const game=this.state.game
+  if(game?.until&&game.pausedMs==null){
+   return Math.min(2500,Math.max(120,game.until-Date.now()-this.clockOffset+20))
+  }
+  return 2500
  }
  async send(action,data={}){
   if(this.busy)return
@@ -42,7 +124,11 @@ class Connection{
   if(enter&&!this.key)this.key=randomKey(32)
   const key=this.key
   const payload={action,key,request:randomKey(16),rev:this.state?.rev,...data}
-  if(action==='LIST')payload.seatKey=savedSeat(localStorage.orbitLastSeat)
+  if(action==='LIST'){
+   payload.seatKey=savedSeat(localStorage.orbitLastSeat)
+   payload.seatOnly=byId('list').hidden
+  }
+  if(action==='SYNC'&&this.state&&this.online&&!data.resumeCode)payload.compact=true
   const settingsVersion=this.state?.settingsVersion
   const silent=['SYNC','LIST'].includes(action)&&!data.resumeCode
   if(!silent){
@@ -52,7 +138,9 @@ class Connection{
   }
   try{
    let result
-   try{result=await request(payload)}catch(error){
+   try{
+    result=action==='SYNC'&&this.state&&!data.resumeCode?await this.sync(payload):await request(payload)
+   }catch(error){
     if(action==='SETTINGS'&&error.rejected&&error.message==='Состав или настройки изменились'){
      const latest=await request({action:'SYNC',key})
      if(latest.settingsVersion!==settingsVersion||latest.state!=='WAITING')throw error
@@ -63,6 +151,10 @@ class Connection{
     }
    }
    if(key!==this.key)return
+   if(result.unchanged){
+    if(!this.state||this.state.rev!==result.rev)return
+    result={...this.state,serverTime:result.serverTime,clockOffset:result.clockOffset}
+   }
    const recovered=!this.online
    this.online=true
    if(Number.isFinite(result.clockOffset)&&(!this.state||result.rev>=this.state.rev)){
@@ -85,7 +177,7 @@ class Connection{
     if(!this.state){
      this.resumeCode=result.resumeCode
      this.resumeKey=payload.seatKey
-     showList(result.rooms)
+     if(!payload.seatOnly)showList(result.rooms)
     }
    }else if(result.away){
     this.seatCode=result.code
@@ -94,6 +186,7 @@ class Connection{
     if(action==='LEAVE'&&!byId('lobby').hidden&&!byId('panel').hidden)window.lobbyFlight(false,()=>this.clear())
     else this.clear(result.reason)
    }else if(!this.state||result.rev>this.state.rev||(recovered&&result.rev===this.state.rev)){
+    if(!this.state)this.schedule(450)
     this.state=result
     sessionStorage.orbitRoom=key
     showRoom(result,enter)
@@ -112,10 +205,16 @@ class Connection{
    }
   }finally{
    if(!silent)this.busy=false
+   if(this.state){
+    this.connectEvents()
+    if(this.dirty&&!this.pending&&!this.busy)this.schedule(0)
+    else if(!silent&&this.live)this.schedule(this.nextCheck())
+   }
    controls()
   }
  }
  clear(reason,keepSeat=false){
+  this.disconnectEvents()
   const code=this.seatCode||this.state?.code
   if(keepSeat){
    this.resumeKey=this.key
@@ -135,9 +234,23 @@ class Connection{
   byId('notice').textContent=reason||''
   showEntry()
  }
+ schedule(ms){
+  clearTimeout(this.timer)
+  this.timer=setTimeout(()=>this.poll(),ms)
+ }
  async poll(){
-  if(window.isFlying?.()){setTimeout(()=>this.poll(),150);return}
-  if(!new URLSearchParams(location.search).has('training'))await this.send(sessionStorage.orbitRoom?'SYNC':'LIST',{finished:this.finished})
-  setTimeout(()=>this.poll(),this.state?450:1800)
+  clearTimeout(this.timer)
+  const cycle=this.cycle=(this.cycle||0)+1
+  if(window.isFlying?.()){this.schedule(150);return}
+  if(this.pending||this.busy){this.schedule(100);return}
+  this.dirty=false
+  const seated=!!sessionStorage.orbitRoom
+  const visible=!byId('list').hidden&&!document.hidden
+  const checkSeat=savedSeat(localStorage.orbitLastSeat)||this.resumeCode
+  if((seated||visible||checkSeat)&&!new URLSearchParams(location.search).has('training'))
+   await this.send(seated?'SYNC':'LIST',{finished:this.finished})
+  // Preserve foreground cadence. Hidden tabs still renew their seat well before disconnect.
+  const delay=this.dirty?0:this.state?this.nextCheck():(visible?1800:3000)
+  if(cycle===this.cycle)this.schedule(delay)
  }
 }
