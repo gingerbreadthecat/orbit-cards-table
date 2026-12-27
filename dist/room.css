@@ -13,7 +13,7 @@
 #nickname,#create{width:100%;margin:7px 0}
 #joinForm,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #joinForm{margin:12px 0;flex-wrap:nowrap}
-#members .row,#list .row{padding:8px 0;border-top:1px solid #354164}
+#members .row{padding:8px 0;border-top:1px solid #354164}
 .person{flex:1;min-width:80px;overflow-wrap:anywhere}
 .person small{display:block;color:#9be9e5}
 #panel .portrait{width:38px}
@@ -45,7 +45,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel h1,#panel h2,#options legend{font:italic 900 clamp(23px,6.6vw,29px)/1.2 system-ui;letter-spacing:-.03em}
 #panel h2,#options legend{font-size:18px;margin:17px 0 10px}
 #panel strong{color:#69aaff}
-#panel a,#panel :is(#copy,#leave,.remove),#list button{background:#000;border:none;padding:4px 0;color:#91bdff;border-radius:0;font:650 14px system-ui}
+#panel a,#panel :is(#copy,#leave,.remove){background:#000;border:none;padding:4px 0;color:#91bdff;border-radius:0;font:650 14px system-ui}
 #panel #copy{margin:-8px 0 2px}
 #panel :is(input:not([type=checkbox]),select),#options{background:#09162d;color:#fff;border:1px solid #36568b;border-radius:6px;padding:12px;font:600 16px system-ui}
 #nickname{margin:8px 0 12px}
@@ -63,10 +63,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #joinForm{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:12px}
 #network{margin:0 auto 6px;max-width:100%;font-size:12px}
 #notice:not(:empty){margin:0 auto 8px}
-#list .row,#members .row{background:#000e;flex-wrap:nowrap}
-#list span{flex:1;overflow-wrap:anywhere}
-#list b{background:#1255ca;border-radius:50%;width:30px;text-align:center;line-height:30px}
-#list small,#list button{white-space:nowrap}
+#members .row{background:#000e;flex-wrap:nowrap}
 #panel #options{padding:10px;font-size:14px;min-width:0}
 #options legend{background:black;padding:3px}
 #options label:nth-of-type(3){grid-column:span 2}
@@ -77,8 +74,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel :is(#reason,#note):not(:empty){background:#000;width:fit-content;font-size:13px}
 #shell:has(#panel[hidden]) #network{margin:auto}
 
-#panel :is(h1,h2),#panel #list:empty{background:#000;width:fit-content;padding-right:5px}
-#panel #list{background:#000}
+#panel :is(h1,h2){background:#000;width:fit-content;padding-right:5px}
 #panel #ready{font-size:clamp(14px,4vw,18px)}
 #panel #ready:before{display:none}
 #panel #reason,#panel #note{margin:7px 0}
@@ -116,7 +112,6 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  
 }
 
-#entry #list:not(:has(.row)){text-align:center;width:100%}
 
 #shell{scrollbar-width:none}
 #shell::-webkit-scrollbar{display:none;width:0;height:0}
@@ -167,7 +162,6 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 
 #entry .publicSection{position:relative}
-#entry #list{border-radius:6px}
 
 #panel #backHome{left:calc(3% + var(--corner) + 6px);right:auto;top:0;width:38px;height:36px;padding:0;color:white;background:none}
 
@@ -195,7 +189,6 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 
 
 #entry .publicSection{position:relative}
-#entry #list.empty-rooms{position:absolute;top:100%;left:0;right:0;margin:3px 0 0;text-align:center;line-height:20px;pointer-events:none}
 
 #panel:has(#entry:not([hidden])){width:295px!important;padding:0px 14px!important;border-radius:8% / 6%!important;font-size:15px!important}
 #panel #entry{padding-top:37px!important;padding-bottom:37px!important;--corner:55px!important;--eye-size-main:122px!important;--travel:22px!important}
@@ -213,7 +206,6 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 
 #panel #entry::before,#panel #backHome{translate:0 2px}
 
-#panel #entry #list.empty-rooms{background:transparent;border:0;box-shadow:none;text-shadow:none}
 
 #panel #backHome::after{content:"";position:absolute;left:20px;top:0;width:var(--corner);height:100%;cursor:pointer}
 @keyframes back-pulse{0%,100%{scale:1}50%{scale:1.055}}
@@ -783,41 +775,30 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  background:var(--menu-background);
  border:4px solid transparent;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
 }
-/* Scale the card oval to the full menu, keeping the three eyes circular. */
 #shell #panel:has(#entry:not([hidden])) {
  height:526px;min-height:526px;
  --corner-control:161px;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Cellipse cx='150' cy='200' rx='108' ry='182' transform='rotate(29 150 200)' fill='white'/%3E%3C/svg%3E") center/100% 100% no-repeat padding-box,
-  var(--menu-background);
 }
 #shell #panel #entry .caption {
  display:block!important;position:absolute;top:12px;right:32px;width:141px;text-align:center;text-shadow:none;
  color:#dfd3f0;font:600 12px system-ui;
 }
 #shell #panel #entry .split {
- position:absolute;top:343px;left:0;width:100%;text-align:center;
- color:#231736;font:700 13px system-ui;text-shadow:none;
+ position:absolute;top:366px;left:0;width:100%;text-align:center;
+ color:#dfd3f0;font:700 13px system-ui;text-shadow:none;
 }
 #shell #panel:has(#entry:not([hidden])) #entry #nickname {top:39px;left:auto;right:0;width:var(--corner-control);border-radius:10px!important}
 #shell #panel:has(#entry:not([hidden])) #entry #create {top:95px;height:50px!important}
 #shell #panel:has(#entry:not([hidden])) #entry #joinForm {
- top:374px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important;
+ top:389px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important;
 }
 #shell #panel:has(#entry:not([hidden])) #entry #joinForm button {font-size:13px!important}
 #shell #panel:has(#entry:not([hidden])) #entry #code {min-width:0;border-radius:10px!important}
-#shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:430px}
+#shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:441px}
 #shell #panel:has(#entry:not([hidden])) #entry #openRooms {
  width:var(--corner-control)!important;margin:0 auto 0 0!important;
  background:var(--menu-surface)!important;border:1px solid var(--menu-edge)!important;color:var(--menu-label)!important;
 }
-#shell #panel #entry .publicSection #list:not([hidden],.empty-rooms) {
- position:absolute;top:auto;bottom:calc(100% + 5px);width:100%;max-height:160px;
- overflow:auto;background:#181127;z-index:5;border:1px solid var(--menu-edge);border-radius:11px;
-}
-#shell #panel #entry .publicSection #list.empty-rooms {
- width:var(--corner-control);margin-top:6px;font-size:12px;color:var(--menu-label);
-}
-
 /* Corner symbols reuse the eye artwork from the deck. */
 #shell #panel #entry {
  --travel:0px!important;
@@ -831,7 +812,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #shell #panel #entry::before {top:1%;left:var(--corner-inset)}
 #shell #panel #entry::after {bottom:1%;right:var(--corner-inset);transform:rotate(180deg)}
 #shell #panel #entry .divider {
- top:48.6%;pointer-events:none;background:none;--symbol:222px;
+ top:235px;pointer-events:none;background:none;--symbol:222px;
 }
 #shell #panel #entry .divider svg {width:var(--symbol);height:calc(var(--symbol) * .72)}
 #shell #panel #entry .divider:not(:has(svg))::after {
@@ -839,17 +820,20 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  width:var(--symbol);height:var(--symbol);transform:translate(-50%,-50%);
 }
 
-/* The return action uses the space reserved for the eye on the entry screen. */
-#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider {top:208px;--symbol:131px}
+/* The return button has its own slot below the full-size eye. */
 #shell #panel #entry #resumeRoom{
- position:absolute;top:269px;left:0;width:100%;height:48px;z-index:2;
+ position:absolute;top:316px;left:0;width:100%;height:42px!important;z-index:2;
  display:flex;align-items:center;justify-content:center;gap:10px;
  background:linear-gradient(112deg,#244551,#1d3646)!important;
- border:1px solid #6ad8cb;border-radius:13px;
- font:700 15px/1.2 Manrope,system-ui,sans-serif;color:#c6fff0;
+ border:1px solid #6ad8cb!important;border-radius:13px;
+ font:700 15px/1.2 Manrope,system-ui,sans-serif!important;color:#c6fff0;
 }
 #shell #panel #entry #resumeRoom::before{content:'↩';font:22px/1 system-ui}
 #shell #panel #entry #resumeRoom:hover{filter:brightness(1.15)}
+@media(prefers-reduced-motion:no-preference){
+ #resumeRoom:not([hidden]){animation:resumeIn .26s ease-out}
+}
+@keyframes resumeIn{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
 
 /* Lobby controls */
 #shell #panel:has(#lobby:not([hidden])) {
@@ -1013,3 +997,100 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  #soundMenu h2 {margin-bottom:5px;font-size:17px}
  #soundMenu form {margin-top:7px}
 }
+
+/* A single card, two opaque faces. The outer panel still handles viewport
+   fitting and the gentle menu drift independently of the turn. */
+#shell #panel:has(#entry:not([hidden])){
+ background:none;box-shadow:none;border:0;overflow:visible;
+ perspective:1100px;perspective-origin:50% 50%;
+}
+#entryCard,.menuFace{position:absolute;inset:0;border-radius:8% / 6%}
+#entryCard{transform-style:preserve-3d}
+#entryCard[inert]::before{
+ content:"";position:absolute;inset:6% -1px 6% auto;width:2px;
+ transform:rotateY(90deg);background:linear-gradient(#6596ff,#60dcb7,#ffdc6b)
+}
+#entryCard.turned{transform:rotateY(-180deg)}
+.menuFace{
+ background:var(--menu-background);border:4px solid transparent;
+ box-shadow:0 12px 40px #000b;backface-visibility:hidden;
+ -webkit-backface-visibility:hidden;overflow:hidden;
+}
+#entryFront{padding:0 14px;transform:translateZ(1px)}
+#directory{
+ padding:12px;transform:rotateY(180deg) translateZ(1px);
+ display:flex;flex-direction:column;gap:12px;color:#f8f3ff;
+ font:650 14px/1.2 Manrope,system-ui,sans-serif
+}
+#entryCard[inert] .menuFace::after{
+ content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
+ background:linear-gradient(112deg,transparent 30%,#e0e6ff33 48%,transparent 66%) 50% 50%/300% 100%;
+ animation:menuSheen .82s ease-in-out both
+}
+#entryCard[inert]:not(.turned) .menuFace::after{animation-direction:reverse}
+@keyframes menuSheen{from{background-position:100% 0}to{background-position:0 0}}
+#directory header{display:flex;flex:none;align-items:center;gap:8px}
+#panel #directory h1{
+ margin:0;padding:0;background:none;text-shadow:none;
+ font:800 17px/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.4px
+}
+#roomsTotal{padding:4px 7px;border-radius:8px;background:#37294c;color:#dac2fe;font-size:12px}
+#roomsTotal:empty{display:none}
+#panel #directory button{
+ display:grid;place-items:center;flex:none;margin:0;padding:0;
+ width:68px;height:36px;border:1px solid #8763b8;
+ background:linear-gradient(135deg,#6944a2,#49306e);color:white;
+ border-radius:10px;font:700 13px Manrope,system-ui,sans-serif!important
+}
+#panel #directory #closeRooms{width:34px;background:#302242;border-color:#55406b}
+#panel #directory #closeRooms svg{width:20px;height:20px}
+#panel #directory #directoryName{
+ width:100%;margin:0;flex:none;padding:0 12px;height:40px;
+ background:#140e24;border:1px solid #4e3a65;box-shadow:inset 0 -2px #a16ce5;
+ color:white;border-radius:10px;font:600 14px Manrope,system-ui,sans-serif
+}
+#directoryName::placeholder{color:#c6bbdf}
+#panel #directory #list{
+ display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;
+ margin:0;padding:1px 0 3px;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;
+ scrollbar-width:thin;scrollbar-color:#644780 transparent;
+ background:transparent;text-shadow:none;font-size:13px;color:#c5b6d9
+}
+#panel #directory #list[hidden],#panel #directory #directoryName[hidden]{display:none}
+#panel #directory .roomLine{
+ display:flex;align-items:center;gap:8px;flex:none;padding:9px 8px;min-height:70px;
+ border:1px solid #49365b;border-radius:14px;
+ background:linear-gradient(112deg,#302341,#211930)
+}
+.roomLine:nth-child(5n+2){--row-color:#68e1ce}
+.roomLine:nth-child(5n+3){--row-color:#ffb56e}
+.roomLine:nth-child(5n+4){--row-color:#94bbff}
+.roomLine:nth-child(5n){--row-color:#ff96c0}
+#panel #directory .roomLine b{
+ color:var(--row-color,#bb9bff);display:grid;place-items:center;flex:none;
+ border-radius:50%;height:34px;width:34px;font-size:16px;
+ background:color-mix(in srgb,currentColor 14%,transparent);
+ border:1px solid color-mix(in srgb,currentColor 43%,transparent)
+}
+.roomDetail{min-width:0;flex:1}
+#panel #directory .roomDetail strong{display:block;color:white;overflow-wrap:anywhere;font-weight:800}
+#panel #directory small{
+ display:flex;align-items:center;gap:5px;font:650 12px system-ui;
+ color:#c5b6d9;margin-top:5px;text-shadow:none
+}
+#directory small svg{width:15px;height:15px}
+#panel #directory button:disabled{
+ background:transparent;color:#c6b8da;border-color:transparent;opacity:1;
+ font-size:12px!important
+}
+#panel #directory button.started{color:#ffd37c}
+#directory .vacant{
+ flex:1;display:grid;place-content:center;justify-items:center;gap:10px;
+ background:radial-gradient(ellipse at 50% 45%,#6342af42,transparent 58%)
+}
+#panel #directory .vacant strong{font-size:22px;font-weight:800;color:#eadfff}
+@media(prefers-reduced-motion:no-preference){
+ .turned .vacant img{animation:driftPlanet 3s ease-in-out infinite alternate}
+}
+@keyframes driftPlanet{to{translate:0 -7px}}

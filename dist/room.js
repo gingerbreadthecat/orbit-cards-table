@@ -83,7 +83,7 @@ function restoreRoomView(r){
  })
 }
 window.addEventListener('pagehide',()=>{
- const view={key:net.key,profile:!!document.querySelector('#portraitPicker[open]'),menu:byId('menu').open,list:!byId('list').hidden,scroll:byId('shell').scrollTop,pageScroll:document.scrollingElement.scrollTop}
+ const view={key:net.key,profile:!!document.querySelector('#portraitPicker[open]'),menu:byId('menu').open,list:entryCard.classList.contains('turned'),scroll:byId('shell').scrollTop,pageScroll:document.scrollingElement.scrollTop}
  if(view.profile){view.name=profileName.value;view.avatar=pendingAvatar}
  if(net.state?.game){view.game=captureGameView();view.session=displayed?.game.id;view.move=displayed?.game.move}
  if(!net.state){view.entryName=byId('nickname').value;view.entryCode=byId('code').value}
@@ -120,10 +120,10 @@ panelSettings.id='panelSettings'
 panelSettings.setAttribute('aria-label','Настройки звука')
 panelSettings.setAttribute('aria-haspopup','dialog')
 panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M9.8 2.4Q12 1.7 14.2 2.4L14.9 5Q15.6 5.3 16.4 5.9L19 5.3Q20.9 6.7 21.3 9L19.42 10.83Q19.58 12 19.42 13.17L21.3 15Q20.9 17.3 19 18.7L16.4 18.1Q15.6 18.7 14.9 19L14.2 21.6Q12 22.3 9.8 21.6L9.1 19Q8.4 18.7 7.6 18.1L5 18.7Q3.1 17.3 2.7 15L4.58 13.17Q4.42 12 4.58 10.83L2.7 9Q3.1 6.7 5 5.3L7.6 5.9Q8.4 5.3 9.1 5Z"/><circle cx="12" cy="12" r="3.3"/></svg>'
-byId('panel').append(panelSettings)
+byId('entryFront').append(panelSettings)
 
 const lobbyEye=document.querySelector('#entry .divider')
-const resumeRoom=button('Вернуться за стол',()=>net.resume(net.resumeCode))
+const resumeRoom=button('Переподключиться',()=>net.resume(net.resumeCode))
 resumeRoom.id='resumeRoom'
 resumeRoom.hidden=true
 byId('joinForm').before(resumeRoom)
@@ -138,14 +138,22 @@ function showEntry(){
  byId('menu').close()
  byId('board').hidden=true
  byId('panel').hidden=false
+ entryCard.hidden=false
+ byId('entryFront').append(panelSettings)
+ setDirectory(false,false)
  byId('entry').hidden=false
  byId('lobby').hidden=true
- byId('list').textContent='Поиск лобби…'
+ lastListing=''
+ roomList.textContent='Поиск лобби…'
+ roomList.classList.remove('empty-rooms')
+ byId('roomsTotal').textContent=''
+ directoryName.hidden=true
 }
 function enter(action,code){
  if(action==='JOIN'&&net.resumeCode===code&&net.resumeKey===savedSeat(code))return net.resume(code)
- const name=byId('nickname').value.trim()
- if(!name||[...name].length>12){byId('nickname').focus();return}
+ const field=directory.inert?byId('nickname'):directoryName
+ const name=field.value.trim()
+ if(!name||[...name].length>12){field.focus();return}
  localStorage.orbitNickname=sessionStorage.playerName=name
  net.send(action,{name,code,avatar:chosenAvatar})
 }
@@ -211,6 +219,8 @@ function controls(){
  const r=net.state
  const blocked=net.busy||!net.online
  byId('entry').inert=blocked||!!sessionStorage.orbitRoom
+ roomList.inert=byId('entry').inert
+ directoryName.disabled=byId('entry').inert
  resumeRoom.hidden=!!r||!net.resumeCode||!net.resumeKey||net.resumeKey!==savedSeat(net.resumeCode)
  const waiting=r?.players.filter(p=>!p.online)||[]
  const paused=r?.game&&r.state!=='STARTING'&&waiting.length>0
@@ -240,36 +250,91 @@ function controls(){
  byId('ready').disabled=blocked||r.state!=='WAITING'
  byId('leave').disabled=blocked
 }
-byId('openRooms').onclick=()=>{
- const list=byId('list')
- list.hidden=!list.hidden
- if(!list.hidden)net.poll()
- byId('openRooms').setAttribute('aria-expanded',String(!list.hidden))
+const entryCard=byId('entryCard')
+const directory=byId('directory')
+const directoryName=byId('directoryName')
+const roomList=byId('list')
+const reduceFlip=matchMedia('(prefers-reduced-motion: reduce)')
+let flip=null
+let lastListing=''
+directoryName.oninput=()=>{byId('nickname').value=directoryName.value}
 
+// Keep both faces mounted so text, focus and live data survive a turn.
+function setDirectory(open,animate=true){
+ if(animate&&(flip||net.busy||net.state))return
+ flip?.cancel()
+ flip=null
+ entryCard.classList.toggle('turned',open)
+ byId('openRooms').setAttribute('aria-expanded',String(open))
+ if(open){
+  directoryName.value=byId('nickname').value
+  roomList.hidden=false
+  if(animate)net.poll()
+ }
+ const finish=()=>{
+  flip=null
+  entryCard.inert=false
+  byId('entryFront').inert=open
+  directory.inert=!open
+  roomList.hidden=!open
+  if(animate)byId(open?'closeRooms':'openRooms').focus({preventScroll:true})
+ }
+ if(!animate||reduceFlip.matches){finish();return}
+ entryCard.inert=true
+ foley.slide(open,0,true)
+ const frames=[
+  {transform:'translateZ(0px) rotateZ(0deg) rotateY(0deg)',easing:'cubic-bezier(.43,0,.72,.54)'},
+  {transform:'translateZ(-92px) rotateZ(-3deg) rotateY(-90deg)',offset:.48,easing:'cubic-bezier(.24,.43,.46,1)'},
+  {transform:'translateZ(0px) rotateZ(0deg) rotateY(-180deg)'}
+ ]
+ const animation=entryCard.animate(frames,{duration:820,direction:open?'normal':'reverse'})
+ flip=animation
+ animation.onfinish=()=>{if(flip===animation)finish()}
 }
+reduceFlip.addEventListener('change',()=>{if(reduceFlip.matches)flip?.finish()})
+byId('openRooms').onclick=()=>setDirectory(true)
+byId('closeRooms').onclick=()=>setDirectory(false)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!directory.inert&&!soundMenu.open&&!byId('shell').hidden)setDirectory(false)
+})
+
 function showList(rooms){
- const list=byId('list')
- list.replaceChildren()
- list.classList.toggle('empty-rooms',!rooms.length)
- if(!rooms.length)list.textContent='Пока нет открытых лобби'
+ if(roomList.hidden)return
+ const resumeCode=net.resumeCode&&net.resumeKey===savedSeat(net.resumeCode)?net.resumeCode:null
+ // Polling must not steal focus or reset the scroll position.
+ const signature=JSON.stringify([rooms,resumeCode])
+ if(signature===lastListing)return
+ lastListing=signature
+ const scroll=roomList.scrollTop
+ const focused=roomList.contains(document.activeElement)?document.activeElement.dataset.code:null
+ const items=document.createDocumentFragment()
+ byId('roomsTotal').textContent=rooms.length
+ directoryName.hidden=!rooms.length
+ roomList.classList.toggle('empty-rooms',!rooms.length)
+ if(!rooms.length)items.append(byId('noRooms').content.cloneNode(true))
  for(const room of rooms){
-  const row=document.createElement('div')
-  row.className='row'
-  const badge=document.createElement('b')
-  badge.textContent=room.name.slice(0,1).toUpperCase()
-  const name=document.createElement('span')
-  name.textContent=room.name
-  const size=document.createElement('small')
-  size.textContent=room.n+' / '+room.max
-  row.append(badge,name,size)
-  const resume=net.resumeCode===room.code&&net.resumeKey===savedSeat(room.code)
+  const row=byId('roomLine').content.firstElementChild.cloneNode(true)
+  row.querySelector('b').textContent=Array.from(room.name)[0].toUpperCase()
+  row.querySelector('strong').textContent=room.name
+  row.querySelector('small span').textContent=room.n+' / '+room.max
+  const resume=resumeCode===room.code
   const playing=room.state!=='WAITING'
   const full=room.n>=room.max
-  const label=resume?'Вернуться':playing?'В игре':full?'Мест нет':'Подключиться'
-  const join=button(label,()=>resume?net.resume(room.code):enter('JOIN',room.code))
+  const join=row.querySelector('button')
+  join.dataset.code=room.code
+  join.textContent=resume?'Вернуться':playing?'В игре':full?'Мест нет':'Войти'
   join.disabled=!resume&&(playing||full)
-  row.append(join)
-  list.append(row)
+  join.classList.toggle('started',playing&&!resume)
+  join.setAttribute('aria-label',join.textContent+' · '+room.name)
+  join.onclick=()=>resume?net.resume(room.code):enter('JOIN',room.code)
+  items.append(row)
+ }
+ roomList.replaceChildren(items)
+ roomList.scrollTop=scroll
+ if(focused){
+  const next=Array.from(roomList.querySelectorAll('button:enabled')).find(b=>b.dataset.code===focused)
+  const target=next||byId('closeRooms')
+  target.focus({preventScroll:true})
  }
 }
 let loading=null
@@ -310,6 +375,9 @@ function showRoom(r,enter=false){
  byId('panel').hidden=active
  byId('board').hidden=!active
  const revealLobby=()=>{
+  setDirectory(false,false)
+  entryCard.hidden=true
+  byId('panel').append(panelSettings)
   byId('entry').hidden=true
   byId('lobby').hidden=false
   if(lobbyEye.parentElement!==byId('lobby'))byId('lobby').append(lobbyEye)
@@ -558,7 +626,7 @@ showEntry()
 if(savedRoomView&&!savedRoomView.key){
  if(typeof savedRoomView.entryName==='string')byId('nickname').value=savedRoomView.entryName
  if(typeof savedRoomView.entryCode==='string')byId('code').value=savedRoomView.entryCode
- if(savedRoomView.list)byId('openRooms').click()
+ if(savedRoomView.list)setDirectory(true,false)
  savedRoomView=null
 }
 controls()

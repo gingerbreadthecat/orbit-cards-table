@@ -127,15 +127,28 @@ async function checkLobby(page,url){
  await page.waitForSelector('#wall .floatCards',{timeout:15000})
  await page.waitForFunction(()=>net.online&&!document.getElementById('entry').inert)
  await centered()
+ const eye=await page.evaluate(()=>{
+  const svg=document.querySelector('#entry .divider svg')
+  const measure=()=>[svg.getBoundingClientRect().width,svg.getBoundingClientRect().height,svg.getBoundingClientRect().y]
+  const before=measure()
+  byId('resumeRoom').hidden=false
+  const after=measure()
+  byId('resumeRoom').hidden=true
+  return {before,after}
+ })
+ assert.deepEqual(eye.before,eye.after,'Reconnecting must not resize or move the eye')
  await clickMenuButton(page,'#openRooms')
  await page.waitForSelector('#list.empty-rooms')
+ await page.waitForFunction(()=>!byId('directory').inert)
+ await centered()
  assert.ok(await page.evaluate(()=>{
   const list=byId('list'),box=list.getBoundingClientRect()
-  return box.height>0&&list.scrollHeight<=list.clientHeight&&
-   box.top>=byId('openRooms').getBoundingClientRect().bottom&&
+  return byId('entryFront').inert&&list.textContent.includes('Пустота')&&box.height>0&&
+   box.top>=byId('closeRooms').getBoundingClientRect().bottom&&
    box.bottom<byId('panel').getBoundingClientRect().bottom
- }),'Empty room list is visible below the button')
- await clickMenuButton(page,'#openRooms')
+ }),'Empty room list is visible on the reverse face')
+ await clickMenuButton(page,'#closeRooms')
+ await page.waitForFunction(()=>byId('list').hidden&&!byId('entryFront').inert)
  await page.locator('#code').focus()
  await page.mouse.move(150,210)
  await page.mouse.wheel(0,480)
@@ -175,6 +188,65 @@ async function checkLobby(page,url){
  await measureTransition(page,'#practiceBack','#shell')
  assert.ok(page.url().endsWith('/room.html'))
  console.log('Training navigation OK')
+}
+
+async function checkDirectory(page,url,rooms){
+ const hosts=[]
+ function publish(i){
+  const key=randomBytes(32).toString('hex')
+  const host=rooms.handle({key,action:'CREATE',name:'Pilot'+i})
+  rooms.handle({key,action:'SETTINGS',request:randomBytes(16).toString('hex'),
+   rev:host.rev,settings:{...host.settings,public:true}})
+  hosts.push({key,code:host.code})
+ }
+ await page.setViewportSize({width:390,height:844})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ try{
+  for(let i=0;i<24;i++)publish(i)
+  await open(page,url,'/room.html')
+  await page.waitForFunction(()=>net.online&&!byId('entry').inert)
+  const cardSize=()=>page.locator('#entryCard').evaluate(el=>[el.offsetWidth,el.offsetHeight])
+  const front=await cardSize()
+  await clickMenuButton(page,'#openRooms')
+  await page.waitForFunction(()=>document.querySelectorAll('.roomLine').length===24)
+  await page.locator('#directoryName').fill('OrbitGuest')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#nickname').inputValue(),'OrbitGuest')
+  await clickMenuButton(page,'#openRooms')
+  await page.reload()
+  await page.waitForFunction(()=>document.querySelectorAll('.roomLine').length===24)
+  assert.equal(await page.locator('#directoryName').inputValue(),'OrbitGuest')
+  assert.deepEqual(await cardSize(),front,'Long room list changed the card size')
+  const box=await page.locator('#list').boundingBox()
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.wheel(0,3200)
+  await page.waitForFunction(()=>{
+   const list=byId('list')
+   return list.scrollTop>0&&list.scrollHeight-list.clientHeight-list.scrollTop<2
+  },null,{timeout:4000})
+  const scroll=await page.evaluate(()=>{
+   const list=byId('list'),last=list.lastElementChild.getBoundingClientRect()
+   if(byId('shell').scrollTop||document.scrollingElement.scrollTop||
+       byId('directoryName').getBoundingClientRect().bottom>list.getBoundingClientRect().top||
+       last.bottom>list.getBoundingClientRect().bottom+1)throw Error('Only the room list should scroll')
+   return list.scrollTop
+  })
+  publish(24)
+  await page.evaluate(()=>net.poll())
+  await page.waitForFunction(()=>document.querySelectorAll('.roomLine').length===25)
+  assert.deepEqual(await cardSize(),front,'Refresh changed the card size')
+  assert.equal(await page.locator('#list').evaluate(el=>el.scrollTop),scroll)
+  await page.locator('#list button[data-code="'+hosts[23].code+'"]').click({timeout:4000})
+  await page.waitForFunction(()=>net.state?.players.length===2&&!byId('lobby').hidden)
+  assert.equal(rooms.rooms.get(hosts[23].code).players[1].name,'OrbitGuest')
+  await clickMenuButton(page,'#leave')
+  await page.waitForFunction(()=>!net.state&&!byId('entry').hidden)
+  assert.ok(await page.locator('#list').isHidden())
+  console.log('Directory: refresh, scroll, keyboard, join and return OK')
+ }finally{
+  for(const {key} of hosts)rooms.handle({key,action:'LEAVE',request:randomBytes(16).toString('hex')})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+ }
 }
 
 async function checkAudio(page,url){
@@ -348,7 +420,8 @@ async function checkEdgeCases(page,url){
   pile.splice(0,pile.length,{c:0,v:'7'});angles.set(pile[0],0);color=0
   render();remaining=0;tick()
  })
- await page.waitForTimeout(250)
+ // Wait for the reshuffle to finish before resetting the hands for the next turn.
+ await page.waitForFunction(()=>turn===1,null,{timeout:3000})
  verify(await page.evaluate(()=>{clearTimeout(turnTimer);return color===1&&pile.at(-1).c===1}),'timeout kept old colour after same-rank play')
  // Check that an expired timer cannot keep a stale choice active.
  await page.evaluate(()=>{
@@ -358,7 +431,7 @@ async function checkEdgeCases(page,url){
   render()
   play(0);remaining=0;tick()
  })
- await page.waitForTimeout(200)
+ await page.waitForFunction(()=>turn===1,null,{timeout:3000})
  verify(await page.evaluate(()=>{clearTimeout(turnTimer);return pendingChoice===null&&byId('actions').childElementCount===0&&turn===1}),'expired choice remained active')
  await page.emulateMedia({reducedMotion:'no-preference'})
  assert.deepEqual(failures,[])
@@ -539,7 +612,7 @@ try{
  if(mode==='atlas'||mode==='sight')await generateAtlas(page,url,mode==='sight')
  else{
   if(includes('hands'))await checkHands(page,url)
-  if(includes('measure'))await checkLobby(page,url)
+  if(includes('measure')){await checkLobby(page,url);await checkDirectory(page,url,rooms)}
   if(includes('audio'))await checkAudio(page,url)
   if(includes('fx'))await checkEffects(page,url)
   if(includes('motion'))await checkMotion(page,url)
