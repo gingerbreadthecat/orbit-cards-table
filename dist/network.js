@@ -66,7 +66,9 @@ class Connection{
    const recovered=!this.online
    this.online=true
    if(Number.isFinite(result.clockOffset)&&(!this.state||result.rev>=this.state.rev)){
-    this.clockOffset=result.clockOffset
+    // Smooth round-trip jitter, but accept a device clock change immediately.
+    const delta=result.clockOffset-this.clockOffset
+    this.clockOffset=!this.state||Math.abs(delta)>2000?result.clockOffset:this.clockOffset+Math.round(delta/5)
    }
    if(result.me&&result.code){
     this.seatCode=result.code

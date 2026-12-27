@@ -89,7 +89,7 @@ async function animateRefill(stack){
 }
 
 function ahead(n){return (turn+n*direction+count*2)%count}
-let started=Date.now();
+let started=Date.now(),clockRefresh;
 const matchTime=document.createElement('time')
 matchTime.id='matchTime'
 matchTime.title='Время партии'
@@ -116,16 +116,24 @@ function tick(){
   }
   return
  }
- if(online&&window.turnEnd&&!net.online){
-  byId('clock').textContent='⏱ —:—'
-  return
- }
  const until=online&&window.turnEnd?.()
- const seconds=until?Math.min(45,Math.max(0,Math.ceil((until-Date.now())/1000))):Math.floor((Date.now()-started)/1000);
+ const left=until?Math.max(0,until-Date.now()):0
+ if(online){
+  // Redraw at the shared deadline's second boundaries, independent of page load time.
+  clearTimeout(clockRefresh)
+  const disconnected=window.turnEnd&&!net.online
+  const delay=left>0&&!disconnected&&net.state?.game?.pausedMs==null?1+(left-1)%1000:1000
+  clockRefresh=setTimeout(tick,delay+2)
+  if(disconnected){
+   byId('clock').textContent='⏱ —:—'
+   return
+  }
+ }
+ const seconds=until?Math.min(45,Math.ceil(left/1000)):elapsed;
  byId('clock').textContent='⏱ '+[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 tick();
-setInterval(tick,soloTimed?100:1000);
+if(!online)setInterval(tick,soloTimed?100:1000);
 byId('settings').onclick=()=>{
  byId('preferences').open=false;
  byId('menu').showModal();
