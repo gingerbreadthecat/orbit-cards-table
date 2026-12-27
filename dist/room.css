@@ -818,7 +818,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  --corner-control:161px;
 }
 #shell #panel #entry .caption {
- display:block!important;position:absolute;top:12px;right:32px;width:141px;text-align:center;text-shadow:none;
+ display:block!important;position:absolute;top:12px;right:0;width:var(--corner-control);text-align:center;text-shadow:none;
  color:#dfd3f0;font:600 12px system-ui;
 }
 #shell #panel #entry .split {
@@ -842,13 +842,12 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #shell #panel #entry::before,#shell #panel #entry::after {content:none}
 #shell #panel #entry #entryAvatar{
  position:absolute;top:10px;left:1px;display:grid;place-items:center;
- width:70px!important;height:70px!important;padding:2px!important;margin:0;
- background:linear-gradient(145deg,#ffe4a0,#b787ff 40%,#72def6)!important;
- border:none!important;border-radius:22px!important;overflow:visible;
- box-shadow:0 4px 12px #07021888!important
+ width:70px!important;height:70px!important;padding:0!important;margin:0;
+ background:none!important;border:none!important;box-shadow:none!important;
+ border-radius:22px!important;overflow:visible
 }
 #shell #panel #entry #entryAvatar::before,#shell #panel #entry #entryAvatar::after{content:none!important}
-#entryAvatar .portrait{display:block;width:66px;height:66px;border-radius:20px}
+#entryAvatar .portrait{display:block;width:100%;height:100%;border:0;border-radius:inherit}
 #shell #panel #entry #entryAvatar svg{
  position:absolute;right:-5px;bottom:-3px;left:auto;top:auto;transform:none;
  width:23px;height:23px;box-sizing:border-box;padding:3px;
@@ -1007,16 +1006,22 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  #lobby button:focus-visible {outline:2px solid #e6d8ff!important;outline-offset:2px!important}
 }
 
-/* One settings button stays in the header as the card switches sides. */
+/* The same sound control sits above the eye or next to the room code. */
 #shell #panel #panelSettings {
- position:absolute;z-index:4;right:14px;top:6px;display:grid;grid-template:1fr / 1fr;place-items:center;
- box-sizing:border-box;width:29px;height:29px;min-width:0;margin:0;padding:0!important;
+ position:absolute;z-index:4;right:30px;top:162px;display:grid;grid-template:1fr / 1fr;place-items:center;
+ box-sizing:border-box;width:38px;height:38px;min-width:0;margin:0;padding:0!important;
 }
 @layer lobbyTheme {
  #shell #panel #panelSettings {
   color:#f1e5ff!important;background:linear-gradient(145deg,#9db8ff34,#251930)!important;
   border:1px solid #9db8ff9c!important;border-radius:9px!important;
   box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0006!important;
+ }
+ #shell #panel #entryFront #panelSettings {
+  border-radius:50%!important;border-color:transparent!important;
+  background:linear-gradient(145deg,#41305b,#201932 77%) padding-box,
+   linear-gradient(135deg,#d9bcff,#7964ba 52%,#82eaff) border-box!important;
+  box-shadow:inset 0 1px 3px #eee6ff20,0 3px 12px #08041d91,0 0 14px #806bff24!important
  }
 }
 #shell #panel #lobby #panelSettings {position:static;width:32px;height:32px;flex:none}
