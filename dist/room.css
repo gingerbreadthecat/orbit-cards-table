@@ -770,7 +770,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  box-shadow:inset 0 -2px #a16ce5!important;
  outline:none!important;
 }
-/* The same plain white edge as the black playing cards. */
+/* Keep the existing inset so the artwork and controls stay aligned. */
 #shell #panel:has(#entry:not([hidden])),#shell #panel:has(#lobby:not([hidden])) {
  --menu-action:linear-gradient(135deg,#60408d,#3e275d);
  --menu-surface:#211932;
@@ -778,7 +778,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  --menu-label:#dfccff;
  --menu-background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);
  background:var(--menu-background);
- border:4px solid white;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
+ border:4px solid transparent;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
 }
 /* Scale the card oval to the full menu, keeping the three eyes circular. */
 #shell #panel:has(#entry:not([hidden])) {
