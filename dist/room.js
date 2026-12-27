@@ -172,7 +172,15 @@ function controls(){
  const r=net.state
  const blocked=net.busy||!net.online
  byId('entry').inert=blocked||!!sessionStorage.orbitRoom
- byId('board').inert=blocked||!!r?.players.some(p=>!p.online)
+ const waiting=r?.players.filter(p=>!p.online).map(p=>p.name)||[]
+ const paused=r?.state==='IN_PROGRESS'&&waiting.length>0
+ // Stop moves, but leave the menu and the exit accessible while a peer reconnects.
+ byId('playArea').inert=blocked||paused
+ prizeButton.inert=blocked||paused
+ const banner=byId('network')
+ const message=!net.online?'Связь потеряна. Переподключаемся…':paused?'Пауза. Ждём возвращения игрока '+waiting.join(', '):''
+ if(banner.textContent!==message)banner.textContent=message
+ if(r?.game&&r.settings.timing==='on')tick()
  byId('quit').disabled=blocked
  if(!r)return
  const host=r.players[0].id===r.me
@@ -377,7 +385,7 @@ function applyBoard(r,reset,notice=""){
  color=g.color
  debt=g.debt
  turn=localIndex(r,g.turn)
- started=g.start
+ started=g.start-net.clockOffset
  chainedPlayers.clear()
  g.locks.forEach(id=>chainedPlayers.add(localIndex(r,id)))
  byId('hand').style.opacity=''
@@ -458,7 +466,7 @@ async function present(r){
  }
  applyBoard(r,fresh,moveText)
  displayed=r
- if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()-r.game.start<2500))await openingDeal()
+ if(fresh&&r.game.move===0&&(previous?.state==='FINISHED'||Date.now()+net.clockOffset-r.game.start<2500))await openingDeal()
  if(r.state==='IN_PROGRESS')signalTurn()
  if(r.state==='FINISHED'){
   lock()
@@ -501,7 +509,11 @@ net.poll()
 
 byId('code').addEventListener('input',()=>{byId('code').value=byId('code').value.replace(/[^0-9]/g,'').slice(0,6)})
 
-window.turnEnd=()=>net.state?.game?.until
+window.turnEnd=()=>{
+ const g=net.state?.game
+ if(!g?.until)return
+ return g.pausedMs!=null?Date.now()+g.pausedMs:g.until-net.clockOffset
+}
 
 byId('warmup').onclick=()=>{
  localStorage.orbitNickname=net.state.players.find(p=>p.id===net.state.me).name

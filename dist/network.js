@@ -2,11 +2,13 @@ function randomKey(n){
  return Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')
 }
 async function request(payload){
+ const sent=Date.now()
  const response=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify(payload),signal:AbortSignal.timeout(4000)})
  if(response.status>=500||response.status===429)throw Error('Offline')
  const result=await response.json()
  if(result.error)throw Object.assign(new Error(result.error),{rejected:true})
+ if(Number.isFinite(result.serverTime))result.clockOffset=result.serverTime-Math.round((sent+Date.now())/2)
  return result
 }
 // Keep the seat credential local to this browser, never in the public list.
@@ -32,6 +34,7 @@ class Connection{
   this.state=null
   this.busy=false
   this.online=false
+  this.clockOffset=0
  }
  async send(action,data={}){
   if(this.busy)return
@@ -45,7 +48,6 @@ class Connection{
   if(!silent){
    this.busy=true
    byId('notice').textContent=''
-   if(enter)byId('network').textContent='Подключаемся…'
    controls()
   }
   try{
@@ -63,7 +65,9 @@ class Connection{
    if(key!==this.key)return
    const recovered=!this.online
    this.online=true
-   byId('network').textContent=''
+   if(Number.isFinite(result.clockOffset)&&(!this.state||result.rev>=this.state.rev)){
+    this.clockOffset=result.clockOffset
+   }
    if(result.me&&result.code){
     this.seatCode=result.code
     const id='orbit.seat.'+result.code
@@ -93,13 +97,11 @@ class Connection{
    if(key!==this.key)return
    if(error.rejected){
     this.online=true
-    byId('network').textContent=''
     if(data.resumeCode){this.key=null;this.resumeCode=null;byId('notice').textContent=error.message}
     else if(!this.state&&action==='SYNC')this.clear(error.message)
     else byId('notice').textContent=error.message
    }else{
     this.online=false
-    byId('network').textContent='Потеряно соединение · переподключаемся…'
     if(data.resumeCode)this.key=null
     if(enter)sessionStorage.orbitRoom=key
    }

@@ -454,3 +454,27 @@ test('shared circular order changes on rematch without changing host or hands',(
   assert.deepEqual(view.game.hand.map(c=>c.v),r.game.hands[seat].map(c=>c.v))
  }
 })
+
+test('timed multiplayer pauses once and resumes with the balance after the last reconnect',()=>{
+ const {service,r,send,join,ready,loaded}=fixture()
+ send(0,'SETTINGS',{settings:{...r.settings,timing:'on'}})
+ join(1);join(2)
+ for(let i=0;i<3;i++)ready(i)
+ send(0,'START');loaded(0);loaded(1);loaded(2)
+ const now=Date.now()
+ r.game.until=now+17000
+ r.players[1].seen=r.players[2].seen=now-11000
+ service.tick(now)
+ assert.equal(send(0,'SYNC').game.pausedMs,17000)
+ service.tick(now+3000)
+ assert.equal(send(1,'SYNC').game.pausedMs,17000)
+ assert.equal(r.game.until,now+17000)
+ assert.throws(()=>send(0,'MOVE',{session:r.game.id,move:0,draw:true}),/переподключения/)
+ const resumed=send(2,'SYNC')
+ assert.equal(resumed.game.pausedMs,undefined)
+ assert.equal(resumed.game.until,r.players[2].seen+17000)
+ const before=send(0,'SYNC')
+ assert.equal(before.game.until,resumed.game.until)
+ assert.equal(before.game.move,0)
+ assert.ok(before.serverTime>=now)
+})

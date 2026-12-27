@@ -459,7 +459,16 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel #lobby #members .row{box-sizing:border-box;min-height:42px}
 #panel #lobby #members .emptySeat{justify-content:center;color:#aba6bf;background:transparent;border:1px dashed #504960;font-weight:600;pointer-events:none}
 
-#network { display: none !important; }
+#playArea{display:contents}
+#shell #network:not(:empty){
+ position:fixed;z-index:20;inset:auto auto 8% 50%;translate:-50% 0;
+ box-sizing:border-box;width:max-content;max-width:90%;margin:0;
+ white-space:normal;text-align:center;overflow-wrap:anywhere;pointer-events:none;
+ padding:10px 16px;border:1px solid #ffc96e88;border-radius:16px;
+ background:#161028f7;color:#ffe4ae;box-shadow:0 6px 26px #04011177;
+ font:650 clamp(13px,1.8vmin,18px)/1.35 system-ui
+}
+#shell:has(#panel[hidden]) #network:not(:empty){bottom:36%}
 
 #portraitPicker{
  position:fixed;isolation:isolate;width:min(84vw,340px);max-height:90dvh;

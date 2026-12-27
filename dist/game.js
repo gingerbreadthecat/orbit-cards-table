@@ -116,6 +116,10 @@ function tick(){
   }
   return
  }
+ if(online&&window.turnEnd&&!net.online){
+  byId('clock').textContent='⏱ —:—'
+  return
+ }
  const until=online&&window.turnEnd?.()
  const seconds=until?Math.min(45,Math.max(0,Math.ceil((until-Date.now())/1000))):Math.floor((Date.now()-started)/1000);
  byId('clock').textContent='⏱ '+[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
