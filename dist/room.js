@@ -131,8 +131,14 @@ const leaveIcon=byId('leave')
 leaveIcon.replaceChildren(byId('backHome').querySelector('svg').cloneNode(true))
 leaveIcon.setAttribute('aria-label','Выйти из лобби')
 byId('lobby').style.setProperty('--eye',orbitArt.shield)
+function closeLobbyDialogs(){
+ byId('portraitPicker')?.close()
+ soundMenu.close()
+ restorePreferences()
+}
 function showEntry(){
  displayed=null
+ closeLobbyDialogs()
  nicknameDialog.close()
  byId('entry').insertBefore(lobbyEye,byId('joinForm'))
  byId('menu').close()
@@ -260,6 +266,8 @@ function controls(){
  byId('leave').disabled=blocked
 }
 const entryCard=byId('entryCard')
+const flipDuration=460
+entryCard.style.setProperty('--flip-duration',flipDuration+'ms')
 const directory=byId('directory')
 const directoryName=byId('directoryName')
 const roomList=byId('list')
@@ -290,17 +298,22 @@ function setDirectory(open,animate=true,focusAfter=null){
   roomList.hidden=!open
   if(animate)(focusAfter||byId(open?'closeRooms':'openRooms')).focus({preventScroll:true})
  }
- if(!animate||reduceFlip.matches){finish();return}
+ if(!animate){finish();return}
+ if(reduceFlip.matches){
+  uiSound(open?'open':'close')
+  finish()
+  return
+ }
  entryCard.inert=true
- foley.slide(open,0,true)
+ foley.flip(open,flipDuration/1000)
  const frames=[
   {transform:'translateZ(0px) rotateZ(0deg) rotateY(0deg)',easing:'cubic-bezier(.43,0,.72,.54)'},
   {transform:'translateZ(-92px) rotateZ(-3deg) rotateY(-90deg)',offset:.48,easing:'cubic-bezier(.24,.43,.46,1)'},
   {transform:'translateZ(0px) rotateZ(0deg) rotateY(-180deg)'}
  ]
- const animation=entryCard.animate(frames,{duration:820,direction:open?'normal':'reverse'})
+ const animation=entryCard.animate(frames,{duration:flipDuration,direction:open?'normal':'reverse'})
  flip=animation
- animation.onfinish=()=>{if(flip===animation)finish()}
+ animation.onfinish=animation.oncancel=()=>{if(flip===animation)finish()}
 }
 reduceFlip.addEventListener('change',()=>{if(reduceFlip.matches)flip?.finish()})
 byId('openRooms').onclick=()=>setDirectory(true)
@@ -387,10 +400,7 @@ async function prepare(session){
 }
 function showRoom(r,enter=false){
  const active=r.state==='IN_PROGRESS'||(r.state==='FINISHED'&&r.game)
- if(active||r.state==='STARTING'){
-  soundMenu.close()
-  restorePreferences()
- }
+ if(active||r.state==='STARTING')closeLobbyDialogs()
  if(!active)nicknameDialog.close()
  if(!active)byId('menu').close()
  const host=r.players[0].id===r.me
@@ -795,7 +805,7 @@ function closeProfile(){
 }
 portraitPicker.onclose=()=>{
  photoVersion++
- if(profileMode)queueProfileSave(0)
+ if(profileMode&&net.state?.state==='WAITING')queueProfileSave(0)
  profileMode=false
  portraitPicker.classList.remove('editing')
 }

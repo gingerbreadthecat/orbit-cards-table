@@ -74,6 +74,16 @@ async function clickMenuButton(page,selector){
  await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
 }
 
+async function checkReturnedMenu(page){
+ await page.waitForFunction(()=>!net.busy&&!net.state&&!isFlying()&&!byId('entry').hidden,null,{timeout:5000})
+ assert.ok(await page.evaluate(()=>!sessionStorage.orbitRoom&&!document.querySelector('dialog[open]')&&
+  !byId('entry').inert&&!byId('list').inert&&!byId('shell').inert),'Menu stayed blocked after exit')
+ await clickMenuButton(page,'#openRooms')
+ await page.waitForFunction(()=>!byId('directory').inert,null,{timeout:2500})
+ await clickMenuButton(page,'#closeRooms')
+ await page.waitForFunction(()=>!byId('entryFront').inert,null,{timeout:2500})
+}
+
 async function measureTransition(page,selector,destination){
  const button=page.locator(selector)
  await button.waitFor({state:'visible'})
@@ -189,6 +199,19 @@ async function checkLobby(page,url){
  const flights=await page.evaluate(()=>playedFlights.map(clip=>clip.url.split('/').pop()))
  assert.deepEqual(flights,['flight-forward.wav','flight-back.wav'])
  console.log('Flight audio OK')
+ await checkReturnedMenu(page)
+ assert.ok(await page.evaluate(()=>{
+  const style=getComputedStyle(byId('panelSettings'))
+  return style.borderTopWidth==='0px'&&style.boxShadow==='none'
+ }),'Settings has no ring on the entry card')
+ await clickMenuButton(page,'#create')
+ await page.waitForFunction(()=>!isFlying()&&!byId('lobby').hidden,null,{timeout:6500})
+ await clickMenuButton(page,'#members [role=button] .portrait')
+ await page.waitForSelector('#portraitPicker[open]',{timeout:2500})
+ // The room can close while a modal blocks ordinary clicks.
+ await page.evaluate(()=>net.send('LEAVE'))
+ await checkReturnedMenu(page)
+ console.log('Repeated animated exit and profile cleanup OK')
 
  // The training settings are also available through their direct URL.
  await open(page,url,'/index.html?training=1')
@@ -306,9 +329,11 @@ async function checkAudio(page,url){
   byId('nickname').value=''
   byId('code').value=''
   window.typedKeys=[]
+  window.flipClips=[]
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(when,offset,...args){
    if(offset>=15)typedKeys.push(offset)
+   else flipClips.push({offset,when})
    return start.call(this,when,offset,...args)
   }
  })
@@ -324,12 +349,35 @@ async function checkAudio(page,url){
  const keys=await page.evaluate(()=>typedKeys)
  assert.equal(keys.length,9)
  assert.ok(keys.every((id,i)=>!i||id!==keys[i-1]))
- await page.evaluate(()=>{byId('effects').value=0;byId('effects').oninput()})
+ for(const open of [true,false]){
+  await page.evaluate(()=>{flipClips.length=0})
+  if(open){
+   // On first touch the audio engine can still be waking up at click time.
+   await page.evaluate(()=>context.suspend())
+   const duration=await page.evaluate(()=>{
+    byId('openRooms').click()
+    return flip.effect.getTiming().duration
+   })
+   assert.equal(duration,460)
+  }else await clickMenuButton(page,'#closeRooms')
+  await page.waitForFunction(open=>byId('entryFront').inert===open,open,{timeout:2500})
+  const clips=await page.evaluate(()=>flipClips)
+  assert.equal(clips.length,3,'Expected just two swishes and a tap per flip')
+  assert.deepEqual(clips.slice(0,2).map(c=>c.offset),[1.26,2])
+  assert.ok(clips[2].offset<.92&&clips[0].when<clips[1].when&&clips[1].when<clips[2].when)
+  assert.ok(clips[2].when-clips[0].when<.46)
+ }
+ await page.evaluate(()=>{byId('effects').value=0;byId('effects').oninput();flipClips.length=0})
+ await clickMenuButton(page,'#openRooms')
+ await page.waitForFunction(()=>!byId('directory').inert,null,{timeout:2500})
+ await clickMenuButton(page,'#closeRooms')
+ await page.waitForFunction(()=>!byId('entryFront').inert,null,{timeout:2500})
+ assert.equal(await page.evaluate(()=>flipClips.length),0)
  await page.locator('#nickname').focus()
  await page.keyboard.insertText('т')
  assert.equal(await page.evaluate(()=>typedKeys.length),keys.length)
  await page.evaluate(()=>{byId('effects').value=100;byId('effects').oninput()})
- console.log('Audio OK including typing, filtered input, paste and mute')
+ console.log('Audio OK including card flips, typing, filtered input, paste and mute')
 }
 
 async function checkEffects(page,url){
@@ -541,6 +589,7 @@ async function checkRematch(page,url,rooms){
   await page.locator('#away').click()
   await page.locator('#resumeRoom').waitFor({state:'visible'})
   assert.equal(room.players[0].online,false)
+  await checkReturnedMenu(page)
   await page.reload()
   await page.locator('#resumeRoom').click()
   await page.waitForFunction(()=>displayed?.game.move===60&&!pendingFrames)
@@ -604,7 +653,11 @@ async function checkRematch(page,url,rooms){
    assert.equal(await page.evaluate(()=>displayed.game.id),rematch)
    assert.equal(room.state,'IN_PROGRESS')
   }
-  console.log('Online return, prize, empty deck, reverse finish and 4→3→2 seats OK')
+  await page.locator('#settings').click()
+  page.once('dialog',dialog=>dialog.accept())
+  await page.locator('#quit').click()
+  await checkReturnedMenu(page)
+  console.log('Online return, prize, empty deck, reverse finish, 4→3→2 seats and quit OK')
  }finally{
   clearInterval(heartbeat)
   keys.forEach((_,i)=>send(i,'LEAVE'))

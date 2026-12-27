@@ -33,10 +33,17 @@ const foley=(()=>{
    .catch(err=>console.warn('Orbit audio:',err.message));
  }
  function play(id,level,rate=1,delay=0,pan=0,limit=Infinity){
-  if(!context||muted||document.hidden||context.state!=='running')return;
-  if(!buffer){
+  if(!context||muted||document.hidden||context.state==='closed')return;
+  // Touch browsers can deliver the first click before AudioContext.resume() settles.
+  const waking=context.state!=='running';
+  if(waking&&navigator.userActivation&&!navigator.userActivation.isActive)return;
+  if(waking||!buffer){
    const when=performance.now();
-   loading?.then(()=>{if(buffer&&performance.now()-when<100)play(id,level,rate,delay,pan,limit)});
+   const ready=waking?Promise.all([loading,context.resume()]):loading;
+   ready?.then(()=>{
+    const remaining=delay-(performance.now()-when)/1000;
+    if(buffer&&context.state==='running'&&remaining>-.1)play(id,level,rate,Math.max(0,remaining),pan,limit);
+   }).catch(()=>{});
    return;
   }
   const [offset,length]=cues[id];
@@ -66,6 +73,13 @@ const foley=(()=>{
  function slide(draw,pan=0,deal=false){
   play(variant('slip'),deal?.078:draw?.14:.12,(deal?1.64:1.26)+Math.random()*.21,0,pan);
  }
+ // Two short paper strokes cross the stereo field before the card settles.
+ function flip(open,seconds){
+  const pan=open ? .34 : -.34;
+  play('slip1',.165,open?1.19:1.28,0,-pan);
+  play('slip3',.125,open?1.44:1.31,seconds*.37,pan);
+  play(variant('tap'),.095,open?1.12:.96,seconds*.77,pan*.5);
+ }
  function land(pan=0,light=false){
   play(variant('tap'),light?.105:.235,.91+Math.random()*.17,0,pan);
   if(!light)play('oak',.085,.76,.01,pan);
@@ -82,7 +96,7 @@ const foley=(()=>{
    play('key'+lastKey,erase?.075:.097,(erase?.82:.97)+Math.random()*.08,i*.031);
   }
  }
- return {load,play,slide,land,shuffle,typing};
+ return {load,play,slide,flip,land,shuffle,typing};
 })();
 
 function rustle(draw){foley.slide(draw)}

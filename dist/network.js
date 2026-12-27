@@ -182,10 +182,10 @@ class Connection{
     }
    }else if(result.away){
     this.seatCode=result.code
-    this.clear('',true)
+    this.clear('',{keepSeat:true})
    }else if(result.left){
-    if(action==='LEAVE'&&!byId('lobby').hidden&&!byId('panel').hidden)window.lobbyFlight(false,()=>this.clear())
-    else this.clear(result.reason)
+    const animate=action==='LEAVE'&&!byId('lobby').hidden&&!byId('panel').hidden
+    this.clear(result.reason,{animate})
    }else if(!this.state||result.rev>this.state.rev||(recovered&&result.rev===this.state.rev)){
     if(!this.state)this.schedule(450)
     this.state=result
@@ -214,7 +214,7 @@ class Connection{
    controls()
   }
  }
- clear(reason,keepSeat=false){
+ clear(reason,{keepSeat=false,animate=false}={}){
   this.disconnectEvents()
   const code=this.seatCode||this.state?.code
   if(keepSeat){
@@ -233,7 +233,10 @@ class Connection{
   delete sessionStorage.orbitRoom
   this.state=null
   byId('notice').textContent=reason||''
-  showEntry()
+  // Clear the seat before send() refreshes controls. Only the visual swap
+  // waits for the flight, since an idle main menu may never poll again.
+  if(animate)window.lobbyFlight(false,showEntry)
+  else showEntry()
  }
  schedule(ms){
   clearTimeout(this.timer)

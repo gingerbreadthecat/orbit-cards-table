@@ -671,6 +671,7 @@ document.addEventListener('compositionend',e=>soundEdit(e.target,false));
 document.addEventListener('click',event=>{
  const control=event.target.closest('button, summary, a');
  if(!control||control.disabled||control.id==='sound'||control.closest('#hand')||control.classList.contains('deck'))return;
+ if(control.id==='openRooms'||control.id==='closeRooms')return; // handled by the flip
  uiSound(control.id==='settings'||control.id==='panelSettings'?'open':control.closest('form[method="dialog"]')?'close':'click');
 });
 function lock(){
