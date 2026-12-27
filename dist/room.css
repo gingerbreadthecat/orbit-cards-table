@@ -192,10 +192,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel #openRooms[aria-expanded="true"]:after{transform:translateY(-50%) rotate(90deg)}
 
 
-#panel.list-layout:has(#entry:not([hidden])):before{top:var(--list-oval-top);height:var(--list-oval-height);bottom:auto}
-#panel.list-layout{border-radius:26px}
 
-#panel.list-layout #entry:after{top:var(--list-corner-top);bottom:auto}
 
 #entry .publicSection{position:relative}
 #entry #list.empty-rooms{position:absolute;top:100%;left:0;right:0;margin:3px 0 0;text-align:center;line-height:20px;pointer-events:none}
@@ -751,7 +748,7 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel:has(#entry:not([hidden])) #entry #joinForm button svg {width:20px;height:20px;flex-basis:20px}
 /* Redesign palette and rounded silhouettes for every main-menu control. */
 #panel:has(#entry:not([hidden])) #entry :is(#create,#openRooms,#joinForm button){
- background:linear-gradient(135deg,#8a52e8 0%,#5d2fb0 100%)!important;
+ background:var(--menu-action)!important;
  border-radius:13px!important;border:none!important;color:#fff!important;
  text-shadow:none!important;font-style:normal!important;
 }
@@ -773,47 +770,71 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  box-shadow:inset 0 -2px #a16ce5!important;
  outline:none!important;
 }
-/* Preview: softer action button colors. */
-#panel:has(#entry:not([hidden])) #entry :is(#create,#openRooms,#joinForm button){
- background:linear-gradient(135deg,#60408d 0%,#3e275d 100%)!important;
+/* The same plain white edge as the black playing cards. */
+#shell #panel:has(#entry:not([hidden])),#shell #panel:has(#lobby:not([hidden])) {
+ --menu-action:linear-gradient(135deg,#60408d,#3e275d);
+ --menu-surface:#211932;
+ --menu-edge:#594276;
+ --menu-label:#dfccff;
+ background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);
+ border:4px solid white;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;
+}
+#shell #panel:has(#entry:not([hidden])) {height:526px;min-height:526px}
+#shell #panel #entry .caption {
+ display:block!important;position:absolute;top:17px;left:0;width:100%;text-align:center;
+ color:#dfd3f0;font:600 13px system-ui;
+}
+#shell #panel #entry .split {
+ position:absolute;top:341px;width:100%;display:flex;align-items:center;
+ gap:12px;color:#bfaed4;font:600 13px system-ui;
+}
+.split::before,.split::after{content:'';flex:1;height:1px;background:#423451}
+#shell #panel:has(#entry:not([hidden])) #entry #nickname {top:49px;border-radius:10px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #create {top:101px;height:50px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #joinForm {
+ top:369px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important;
+}
+#shell #panel:has(#entry:not([hidden])) #entry #joinForm button {font-size:13px!important}
+#shell #panel:has(#entry:not([hidden])) #entry #code {min-width:0;border-radius:10px!important}
+#shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:421px}
+#shell #panel:has(#entry:not([hidden])) #entry #openRooms {
+ background:var(--menu-surface)!important;border:1px solid var(--menu-edge)!important;color:var(--menu-label)!important;
+}
+#shell #panel #entry .publicSection #list:not([hidden],.empty-rooms) {
+ position:absolute;top:auto;bottom:calc(100% + 5px);width:100%;max-height:160px;
+ overflow:auto;background:#181127;z-index:5;border:1px solid var(--menu-edge);border-radius:11px;
+}
+#shell #panel #entry .publicSection #list.empty-rooms {
+ width:calc(100% - 46px);margin-top:11px;font-size:13px;color:var(--menu-label);
 }
 
-#shell #panel:has(#entry:not([hidden])){width:min(360px,100%);height:510px;min-height:510px;padding:0 24px;border:1px solid #73608d;border-radius:28px;background:linear-gradient(165deg,#20162f,#0e0a19 52%);box-shadow:0 22px 65px #000b}
-#shell #panel:has(#entry:not([hidden])) #entry:before,#shell #panel:has(#entry:not([hidden])) #entry:after{display:none}
-#shell #panel:has(#entry:not([hidden])) #entry .divider{top:71px;height:110px}
-#shell #panel:has(#entry:not([hidden])) #entry .divider svg{width:142px;height:102px}
-#shell #panel:has(#entry:not([hidden])) #entry #nickname{top:152px;border-radius:10px!important}
-#shell #panel:has(#entry:not([hidden])) #entry #create{top:206px;height:50px!important}
-#shell #panel:has(#entry:not([hidden])) #entry #joinForm{top:324px;display:grid!important;grid-template-columns:1fr 116px;gap:8px!important}
-#shell #panel:has(#entry:not([hidden])) #entry #joinForm button{font-size:13px!important}
-#shell #panel:has(#entry:not([hidden])) #entry #code{min-width:0;border-radius:10px!important}
-#shell #panel:has(#entry:not([hidden])) #entry .publicSection{top:383px}
-#shell #panel:has(#entry:not([hidden])) #entry #openRooms{background:#211932!important;border:1px solid #594276!important;color:#dfccff!important}
-#shell #panel #entry .caption{display:block!important;position:absolute;top:125px;color:#dfd3f0;font:600 13px system-ui}
-#entry .split{position:absolute;top:282px;width:100%;display:flex;align-items:center;gap:12px;color:#bfaed4;font:600 13px system-ui}
-.split:before,.split:after{content:'';flex:1;height:1px;background:#423451}
-#shell #panel:has(#entry:not([hidden])) #entry #list{max-height:66px;overflow:auto}
-
-#shell #panel:has(#entry:not([hidden])){background:linear-gradient(165deg,#21162f,#100b1b 48%,#1b112a);border:1px solid #735b94}
-#shell #panel:has(#entry:not([hidden])) #entry .divider{top:50%;height:130px}
-#shell #panel:has(#entry:not([hidden])) #entry .divider svg{width:176px;height:127px}
-#shell #panel #entry .caption{top:23px}
-#shell #panel:has(#entry:not([hidden])) #entry #nickname{top:49px}
-#shell #panel:has(#entry:not([hidden])) #entry #create{top:103px}
-#shell #panel:has(#entry:not([hidden])) #entry .split{top:342px}
-#shell #panel:has(#entry:not([hidden])) #entry #joinForm{top:373px}
-#shell #panel:has(#entry:not([hidden])) #entry .publicSection{top:429px}
-
-#shell #panel #entry .publicSection #list:not([hidden]){position:absolute;bottom:100%;width:100%;max-height:160px;overflow:auto;background:#181127;z-index:5}
-
-
-#shell #panel #entry .caption {left:0;width:100%;text-align:center}
+/* Corner symbols reuse the eye artwork from the deck. */
+#shell #panel #entry {--travel:0px!important}
+#shell #panel #entry::before,#shell #panel #entry::after {
+ width:45px;height:45px;background:var(--eye) center/contain no-repeat;
+ pointer-events:none;animation:none;translate:none;
+}
+#shell #panel #entry::before {top:2px;left:-4px}
+#shell #panel #entry::after {bottom:2px;right:-4px;transform:rotate(180deg)}
+#shell #panel #entry .divider {
+ top:246px;isolation:isolate;pointer-events:none;background:none;
+ --symbol:176px;--oval:116px;
+}
+#shell #panel #entry .divider::before {
+ display:block;position:absolute;content:"";left:50%;top:50%;
+ width:var(--oval);height:calc(var(--oval) * 1.59);background:white;border-radius:50%;
+ transform:translate(-50%,-50%) rotate(29deg);z-index:-1;
+}
+#shell #panel #entry .divider svg {width:var(--symbol);height:calc(var(--symbol) * .72)}
+#shell #panel #entry .divider:not(:has(svg))::after {
+ display:block;position:absolute;content:"";inset:50% auto auto 50%;background:var(--eye) center/contain no-repeat;
+ width:var(--symbol);height:var(--symbol);transform:translate(-50%,-50%);
+}
 
 /* The return action uses the space reserved for the eye on the entry screen. */
-#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider{top:211px;height:76px}
-#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider svg{width:103px;height:74px}
+#shell #panel #entry:has(#resumeRoom:not([hidden])) .divider {top:208px;--symbol:103px;--oval:64px}
 #shell #panel #entry #resumeRoom{
- position:absolute;top:265px;left:0;width:100%;height:48px;z-index:2;
+ position:absolute;top:269px;left:0;width:100%;height:48px;z-index:2;
  display:flex;align-items:center;justify-content:center;gap:10px;
  background:linear-gradient(112deg,#244551,#1d3646)!important;
  border:1px solid #6ad8cb;border-radius:13px;
@@ -821,3 +842,123 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 #shell #panel #entry #resumeRoom::before{content:'↩';font:22px/1 system-ui}
 #shell #panel #entry #resumeRoom:hover{filter:brightness(1.15)}
+
+/* Lobby controls */
+#shell #panel:has(#lobby:not([hidden])) {
+ width:344px;max-width:none;margin:0;padding:0 16px;
+}
+#shell #panel #lobby {
+ padding:54px 0 16px;gap:10px;
+}
+#shell #panel #lobby #leave {left:-4px;top:10px;width:36px;height:34px}
+#shell #panel #lobby #leave svg {width:23px;height:23px}
+#shell #panel #lobby h1 {
+ position:absolute;left:31px;top:10px;margin:0;padding:0;
+ background:none;text-shadow:none;font:800 17px/34px Manrope,system-ui,sans-serif;letter-spacing:0;
+}
+#shell:has(#lobby:not([hidden])) #notice:not(:empty) {
+ position:absolute;top:4px;left:50%;translate:-50% 0;z-index:5;pointer-events:none;
+ max-width:95%;color:white;background:#382455;border:1px solid #735b94;
+}
+#shell #panel #lobby #copy {
+ top:11px;right:0;height:32px;display:flex;gap:10px;
+}
+#shell #panel #lobby :is(#copy,#warmup) svg {position:static;transform:none;flex:none}
+#shell #panel #lobby #options {gap:9px 10px}
+#shell #panel #lobby #options [data-key=view] {height:118px;gap:5px}
+#shell #panel #lobby #options .sample {
+ height:87px;width:100%;border-radius:9px;
+ background-size:contain;background-position:center;background-color:#000;background-repeat:no-repeat;
+}
+#shell #panel #lobby #options .seats {
+ height:auto;padding:0;gap:5px;grid-template-rows:16px 33px;
+}
+#shell #panel #lobby #options .seats:not(.timerTiles,.modeTiles,.accessTiles) {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#shell #panel #lobby #options .seats button {width:100%;height:100%}
+#shell #panel #lobby #warmup {height:39px;gap:8px}
+#shell #panel #lobby :is(#ready,#start)::before {
+ display:block;position:static;inset:auto;transform:none;border:0;
+}
+#shell #panel #lobby #ready[aria-pressed=false]::before {display:none}
+#shell #panel #lobby #count {
+ display:flex;align-items:center;gap:12px;width:100%;margin:1px 0 0;
+ padding:0;background:none;color:#bfaed4;font:650 13px/18px Manrope,system-ui,sans-serif;
+}
+#shell #panel #lobby #count::before,#shell #panel #lobby #count::after {
+ content:"";flex:1;height:1px;background:#423451;
+}
+#shell #panel #lobby #members {display:grid;gap:4px}
+#shell #panel #lobby #members .row {
+ border:0;background:#ffffff06;padding:5px 8px;gap:10px;border-radius:11px;
+}
+#shell #panel #lobby #members .row[role=button] {background:#302340}
+#shell #panel #lobby #members .portrait {width:32px;height:32px;border-radius:9px;flex-shrink:0}
+#shell #panel #lobby #members .emptySeat {border:1px dashed #504063;background:none}
+#shell #panel #lobby #members .person {min-width:0}
+#shell #panel #lobby #members .nickname {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#shell #panel #lobby #members .person .remove {margin:1px 0 0}
+#shell #panel #lobby #members :is(.playerReady,#ready) {
+ gap:5px;min-width:84px;height:31px;white-space:nowrap;flex-shrink:0;
+}
+#shell #panel #lobby #members :is([aria-pressed=true],[data-ready=true])::before {
+ content:"";width:14px;height:14px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='3' d='M4 12l5 5L20 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#shell #panel #lobby #start {height:46px;gap:9px}
+#shell #panel #lobby #start::before {
+ content:"";width:13px;height:15px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M1 2.4Q1 .1 3.2 1.3L14.2 7.7Q16.4 9 14.2 10.3L3.2 16.7Q1 17.9 1 15.6Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+/* Override the older !important button rules shared with training. */
+@layer lobbyTheme {
+ #lobby, #lobby :is(button,span,strong,label,div,p,small,b,fieldset,em) {
+  font-family:Manrope,system-ui,sans-serif!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:none!important;
+ }
+ #lobby button {
+  background:var(--menu-surface)!important;color:var(--menu-label)!important;
+  border:1px solid var(--menu-edge)!important;border-radius:12px!important;
+  box-shadow:none!important;font-weight:700!important;letter-spacing:0!important;
+  transition:filter .16s,background-color .16s,border-color .16s!important;
+ }
+ #lobby #leave {background:none!important;color:white!important;border:0!important;padding:0!important}
+ #lobby #copy {padding:0 12px!important}
+ #lobby #copy strong {color:#ebdfff!important;font-size:14px!important;font-weight:800!important;letter-spacing:1.6px!important}
+ #lobby #options {grid-template-columns: minmax(0,33fr) minmax(0,17fr) minmax(0,50fr)!important}
+ #lobby #options .seats {background:none!important;border:none!important}
+ #lobby #options .seats span {color:#d1c1e6!important;font-size:12px!important;font-weight:650!important}
+ #lobby #options .seats button {font-size:13px!important;padding:0!important;border-radius:10px!important}
+ #lobby #options [data-key=view] {padding:4px 4px 6px!important;border-radius:14px!important}
+ #lobby #options .seats [data-choice=off] {font:700 19px/1 system-ui!important}
+ #lobby #options [aria-pressed=true] {
+  background:var(--menu-action)!important;color:white!important;
+  border-color:#b78aec!important;box-shadow:inset 0 0 0 .5px #b78aec!important;
+ }
+ #lobby #members .nickname {font-weight:700!important}
+ #lobby #members .nickname::after {color:#cdb6ed!important}
+ #lobby #members .person .remove {
+  background:none!important;color:#d9a1b7!important;
+  border:0!important;font-size:10px!important;padding:0!important;font-weight:600!important;
+ }
+ #lobby #members .emptySeat {color:#b4a1cb!important;font-weight:600!important}
+ #lobby #members :is(#ready,.playerReady) {
+  border-radius:10px!important;font-size:12px!important;font-weight:750!important;
+  padding:0 6px!important;border:1px solid transparent!important;
+  background:#412337!important;color:#ffb6c4!important;
+ }
+ #lobby #members #ready {border-color:#b05f7c!important}
+ #lobby #members :is(#ready[aria-pressed=true],.playerReady[data-ready=true]) {
+  background:#163334!important;color:#96f1ca!important;
+ }
+ #lobby #members #ready[aria-pressed=true] {border-color:#459784!important;background:#1a493f!important}
+ #lobby #start {font-size:15px!important;background:var(--menu-action)!important;color:white!important;border:0!important;border-radius:13px!important}
+ #lobby #start:disabled {background:#322545!important;color:#b6a4ca!important;opacity:1!important;filter:none!important}
+ #lobby #members .remove:enabled:hover {text-decoration:underline!important}
+ #lobby button:enabled:hover {filter:brightness(1.17)!important}
+ #lobby button:enabled:active {filter:brightness(.88)!important}
+ @media(prefers-reduced-motion:reduce){#lobby button{transition:none!important}}
+ #lobby button:focus-visible {outline:2px solid #e6d8ff!important;outline-offset:2px!important}
+}

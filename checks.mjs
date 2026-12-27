@@ -68,6 +68,12 @@ async function checkHands(page,url){
  console.log('Hands OK (index, room, 3D, 2D)')
 }
 
+// Menu cards keep moving gently, so click their current on-screen position.
+async function clickMenuButton(page,selector){
+ const box=await page.locator(selector).boundingBox()
+ await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
+}
+
 async function measureTransition(page,selector,destination){
  const button=page.locator(selector)
  await button.waitFor({state:'visible'})
@@ -90,8 +96,7 @@ async function measureTransition(page,selector,destination){
    })
   },{once:true})
  })
- const box=await button.boundingBox()
- await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
+ await clickMenuButton(page,selector)
  await page.locator(destination).waitFor({state:'visible',timeout:8000})
  await page.waitForFunction(()=>!window.isFlying()&&!net.busy,null,{timeout:8000})
  await page.waitForFunction(()=>window.transitionSampleDone,null,{timeout:8000})
@@ -122,6 +127,15 @@ async function checkLobby(page,url){
  await page.waitForSelector('#wall .floatCards',{timeout:15000})
  await page.waitForFunction(()=>net.online&&!document.getElementById('entry').inert)
  await centered()
+ await clickMenuButton(page,'#openRooms')
+ await page.waitForSelector('#list.empty-rooms')
+ assert.ok(await page.evaluate(()=>{
+  const list=byId('list'),box=list.getBoundingClientRect()
+  return box.height>0&&list.scrollHeight<=list.clientHeight&&
+   box.top>=byId('openRooms').getBoundingClientRect().bottom&&
+   box.bottom<byId('panel').getBoundingClientRect().bottom
+ }),'Empty room list is visible below the button')
+ await clickMenuButton(page,'#openRooms')
  await page.locator('#code').focus()
  await page.mouse.move(150,210)
  await page.mouse.wheel(0,480)
@@ -139,6 +153,10 @@ async function checkLobby(page,url){
  assert.ok(await page.evaluate(()=>net.state?.players.length===1))
  await page.setViewportSize({width:340,height:352})
  await centered()
+ assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#lobby button:not([hidden])')].every(el=>{
+  const box=el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
+ })),'Compact lobby controls remain unobstructed')
  await page.setViewportSize({width:390,height:740})
  await centered()
  console.log('Compact entry and lobby centering OK')

@@ -216,15 +216,6 @@ function controls(){
 }
 byId('openRooms').onclick=()=>{
  const list=byId('list')
- if(list.hidden&&!byId('panel').classList.contains('list-layout')){
- const panel=byId('panel'),oval=getComputedStyle(panel,':before')
- const entry=byId('entry'),corner=getComputedStyle(entry,':after')
- panel.style.setProperty('--list-corner-top',(entry.clientHeight-parseFloat(corner.bottom)-parseFloat(corner.height))+'px')
- panel.style.setProperty('--list-oval-top',oval.top)
- panel.style.setProperty('--list-oval-height',oval.height)
- panel.style.setProperty('--list-radius',getComputedStyle(panel).borderTopLeftRadius.split(' ')[0])
- panel.classList.add('list-layout')
- }
  list.hidden=!list.hidden
  byId('openRooms').setAttribute('aria-expanded',String(!list.hidden))
 
