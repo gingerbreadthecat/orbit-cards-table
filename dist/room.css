@@ -33,7 +33,12 @@
 #wall .card[data-value]{position:absolute;width:var(--width);box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-width:2px}
 body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:none}
 #wall{background:#050812;filter:brightness(.46)}
-#shell:has(#panel:not([hidden])){display:flex;flex-direction:column;pointer-events:auto;padding:16px 12px}
+/* Scale changes the painted size, not the layout box. Center even when that
+   box is taller than a chat pane, and keep focus from scrolling the shell. */
+#shell:has(#panel:not([hidden])){
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ pointer-events:auto;padding:16px 12px;overflow:clip;
+}
 #panel{position:relative;isolation:isolate;overflow:hidden;flex:none;width:min(100%,410px);min-height:min(130vw,540px);margin:auto;padding:clamp(16px,5vw,30px);background:#000;border:4px solid white;border-radius:26px;box-shadow:0 12px 40px #000b;font:600 15px system-ui}
 #panel:before{display:none}
 #panel :is(h1,h2,label,.divider,#reason,#note,#list,.person,small){text-shadow:0 0 3px black,0 0 6px black,0 0 10px black}
@@ -189,7 +194,6 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 
 #panel.list-layout:has(#entry:not([hidden])):before{top:var(--list-oval-top);height:var(--list-oval-height);bottom:auto}
 #panel.list-layout{border-radius:26px}
-#shell:has(#entry:not([hidden])){scrollbar-gutter:stable}
 
 #panel.list-layout #entry:after{top:var(--list-corner-top);bottom:auto}
 
@@ -206,10 +210,9 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #panel #entry #joinForm{gap:6px!important}
 #panel #entry .publicSection{margin-top:6px!important}
 #panel:has(#entry:not([hidden])){min-width:295px;max-width:none;flex-shrink:0;box-sizing:border-box}
-#shell:has(#entry:not([hidden])){overflow:auto}
 
 #shell:has(#entry:not([hidden])):has(#panel:not([hidden])){display:flex;flex-direction:column;padding:12px;box-sizing:border-box;align-items:center}
-#panel:has(#entry:not([hidden])){margin:auto!important;flex-shrink:0}
+#panel:has(#entry:not([hidden])){margin:0;flex-shrink:0}
 
 #panel #entry::before,#panel #backHome{translate:0 2px}
 

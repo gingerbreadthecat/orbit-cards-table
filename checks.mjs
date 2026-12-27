@@ -110,14 +110,38 @@ async function measureTransition(page,selector,destination){
 }
 
 async function checkLobby(page,url){
- await page.setViewportSize({width:390,height:740})
+ async function centered(){
+  await page.waitForFunction(()=>{
+   const box=byId('panel').getBoundingClientRect()
+   return Math.abs(box.top+box.bottom-innerHeight)<4&&Math.abs(box.left+box.right-innerWidth)<8&&
+    box.top>=0&&box.left>=0&&byId('shell').scrollTop===0&&document.scrollingElement.scrollTop===0
+  },null,{timeout:4000})
+ }
+ await page.setViewportSize({width:319,height:366})
  await open(page,url,'/index.html')
  await page.waitForSelector('#wall .floatCards',{timeout:15000})
  await page.waitForFunction(()=>net.online&&!document.getElementById('entry').inert)
+ await centered()
+ await page.locator('#code').focus()
+ await page.mouse.move(150,210)
+ await page.mouse.wheel(0,480)
+ await page.waitForTimeout(140)
+ await centered()
+ assert.ok(await page.evaluate(()=>['nickname','create','code','openRooms'].every(id=>{
+  const el=byId(id),box=el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
+ })))
+ await page.setViewportSize({width:390,height:740})
+ await centered()
  await page.locator('#nickname').fill('BrowserTest')
  await page.evaluate(()=>window.initialWall=document.querySelector('#wall .floatCards'))
  await measureTransition(page,'#create','#lobby')
  assert.ok(await page.evaluate(()=>net.state?.players.length===1))
+ await page.setViewportSize({width:340,height:352})
+ await centered()
+ await page.setViewportSize({width:390,height:740})
+ await centered()
+ console.log('Compact entry and lobby centering OK')
  await measureTransition(page,'#leave','#entry')
  assert.equal(await page.evaluate(()=>net.state),null)
  await page.waitForFunction(()=>window.playedFlights.length>=2,null,{timeout:8000})
