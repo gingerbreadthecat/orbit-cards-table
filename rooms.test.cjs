@@ -651,3 +651,38 @@ test('leaving during the victory screen still deals the next game to survivors',
  assert.deepEqual(next.game.counts,[8,8])
  assert.equal(next.game.canRename,true)
 })
+
+test('host and guest losing connectivity together can rejoin in either order',()=>{
+ for(const [first,last] of [[0,2],[2,0]]){
+  const {service,r,send,keys}=fourSeats()
+  const g=r.game
+  g.turn=first
+  const original=keys.slice(0,4).map((_,i)=>send(i,'SYNC'))
+  const now=Date.now()
+  g.until=now+12000
+  r.players[0].seen=now-11000
+  r.players[2].seen=now-10300
+  service.tick(now)
+  assert.deepEqual(r.players.map(p=>p.online),[false,true,false,true])
+  const paused=send(first,'SYNC',{resumeCode:r.code})
+  assert.equal(paused.players[last].online,false)
+  assert.equal(paused.players[0].host,true)
+  assert.equal(paused.game.pausedMs,12000)
+  assert.throws(()=>send(first,'MOVE',{session:g.id,move:g.move,draw:true}),/переподключения/)
+  const later=now+48000
+  for(const p of r.players)if(p.online)p.seen=later
+  service.tick(later)
+  assert.equal(g.pausedMs,12000)
+  assert.equal(g.move,0)
+  const resumed=send(last,'SYNC',{resumeCode:r.code})
+  assert.ok(resumed.players.every(p=>p.online))
+  assert.equal(resumed.game.pausedMs,undefined)
+  assert.equal(resumed.game.until,r.players[last].seen+12000)
+  for(const [i,before] of original.entries()){
+   const after=send(i,'SYNC')
+   assert.deepEqual(after.players,before.players)
+   assert.deepEqual(after.game,{...before.game,until:resumed.game.until})
+  }
+  assert.equal(send(first,'MOVE',{session:g.id,move:0,draw:true}).game.move,1)
+ }
+})

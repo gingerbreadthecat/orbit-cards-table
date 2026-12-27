@@ -475,6 +475,7 @@ async function present(r){
   }
   displayed=r
   showPrize(r)
+  if(previous.players.some(p=>!p.online)&&r.players.every(p=>p.online))signalTurn()
   return
  }
  if(nextMove)await replayMove(previous,r)

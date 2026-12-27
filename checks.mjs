@@ -150,7 +150,35 @@ async function checkAudio(page,url){
    return data.some(Boolean)
   }finally{master.disconnect(analyser)}
  }))
- console.log('Audio OK')
+ // Count real scheduled audio clips, including text inserted without keydown.
+ await page.evaluate(()=>{
+  byId('nickname').value=''
+  byId('code').value=''
+  window.typedKeys=[]
+  const start=AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start=function(when,offset,...args){
+   if(offset>=15)typedKeys.push(offset)
+   return start.call(this,when,offset,...args)
+  }
+ })
+ await page.locator('#nickname').focus()
+ await page.keyboard.insertText('Л')
+ await page.keyboard.insertText('и')
+ await page.keyboard.press('Backspace')
+ await page.locator('#code').focus()
+ await page.keyboard.type('12x')
+ await page.keyboard.insertText('3456')
+ await page.keyboard.press('ArrowLeft')
+ await page.keyboard.type('7')
+ const keys=await page.evaluate(()=>typedKeys)
+ assert.equal(keys.length,9)
+ assert.ok(keys.every((id,i)=>!i||id!==keys[i-1]))
+ await page.evaluate(()=>{byId('effects').value=0;byId('effects').oninput()})
+ await page.locator('#nickname').focus()
+ await page.keyboard.insertText('т')
+ assert.equal(await page.evaluate(()=>typedKeys.length),keys.length)
+ await page.evaluate(()=>{byId('effects').value=100;byId('effects').oninput()})
+ console.log('Audio OK including typing, filtered input, paste and mute')
 }
 
 async function checkEffects(page,url){
@@ -338,10 +366,25 @@ async function checkRematch(page,url,rooms){
    localStorage.setItem('orbit.seat.'+code,key+':'+(Date.now()+280000))
   },[code,keys[0]])
   await open(page,url,'/index.html')
+  // The host owns the turn but cannot act until the last guest returns.
+  send(1,'AWAY',{session:g.id})
+  await page.evaluate(()=>{
+   window.turnBells=0
+   const play=foley.play
+   foley.play=(id,...args)=>{
+    if(id==='bell')turnBells++
+    return play(id,...args)
+   }
+  })
   await page.locator('#resumeRoom').click({timeout:5000})
   await page.waitForSelector('#nicknamePrize',{timeout:5000})
   assert.equal(await page.evaluate(()=>net.state.me),room.players[0].id)
   assert.ok(await page.locator('#resumeRoom').isHidden())
+  assert.ok(await page.evaluate(()=>byId('playArea').inert))
+  const duringPause=await page.evaluate(()=>turnBells)
+  send(1,'SYNC',{resumeCode:code})
+  await page.waitForFunction(()=>!byId('playArea').inert&&!pendingFrames)
+  assert.deepEqual([duringPause,await page.evaluate(()=>turnBells)],[0,1])
   await page.locator('#settings').click()
   await page.locator('#away').click()
   await page.locator('#resumeRoom').waitFor({state:'visible'})

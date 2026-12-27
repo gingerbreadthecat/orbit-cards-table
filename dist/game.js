@@ -506,7 +506,8 @@ function applyVolume(){
 }
 function signalTurn(){
  if(botTurn()||muted||!hands[turn].some(legal))return;
- if(online&&(net.state?.state!=='IN_PROGRESS'||net.state.game.id!==displayed.game.id||
+ if(online&&(!net.online||!displayed||net.state?.state!=='IN_PROGRESS'||
+  displayed.players.some(p=>!p.online)||net.state.players.some(p=>!p.online)||net.state.game.id!==displayed.game.id||
   net.state.game.move!==displayed.game.move||net.state.game.turn!==net.state.players.findIndex(p=>p.id===net.state.me)))return;
  foley.play('bell',.162,.94,0,0,1.08);
 }
@@ -549,6 +550,32 @@ window.addEventListener('storage',e=>{
 document.addEventListener('pointerdown',enableEffects);
 document.addEventListener('pointerup',enableEffects);
 document.addEventListener('keydown',enableEffects);
+// Count committed characters after the field has filtered its input. This also
+// covers mobile keyboards, paste and text replacement without keydown events.
+const edits=new WeakMap();
+const textFields='input[type="text"],input:not([type]),textarea';
+function rememberEdit(field){
+ edits.set(field,{value:field.value,start:field.selectionStart,end:field.selectionEnd});
+}
+document.addEventListener('beforeinput',e=>{
+ const field=e.target;
+ if(field.matches(textFields)&&!e.isComposing)rememberEdit(field);
+});
+function soundEdit(field,erase){
+ const before=edits.get(field);
+ edits.delete(field);
+ if(!before||before.value===field.value)return;
+ if(erase)return foley.typing(1,true);
+ const end=field.value.length-(before.value.length-before.end);
+ if(end>before.start)foley.typing([...field.value.slice(before.start,end)].length);
+}
+document.addEventListener('input',e=>{
+ if(!e.isComposing)soundEdit(e.target,e.inputType?.startsWith('delete'));
+});
+document.addEventListener('compositionstart',e=>{
+ if(e.target.matches(textFields))rememberEdit(e.target);
+});
+document.addEventListener('compositionend',e=>soundEdit(e.target,false));
 document.addEventListener('click',event=>{
  const control=event.target.closest('button, summary, a');
  if(!control||control.disabled||control.id==='sound'||control.closest('#hand')||control.classList.contains('deck'))return;

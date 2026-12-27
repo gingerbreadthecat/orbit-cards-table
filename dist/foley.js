@@ -15,7 +15,8 @@ const foley=(()=>{
   "links":[4.784,0.87],
   "bell":[5.694,1.837],
   "wind":[7.571,3.7],
-  "boom":[11.311,3.625]};
+  "boom":[11.311,3.625],
+  "key0":[15,.15],"key1":[15.15,.15],"key2":[15.3,.15]};
  let buffer,loading;
  function load(engine,bus){
   const limiter=engine.createDynamicsCompressor();
@@ -72,7 +73,15 @@ const foley=(()=>{
   play('fan',.135,1.42,0,0,.92);
   for(let i=0;i<5;i++)play(variant('slip'),.063,1.78+i*.06,i*.059,(i%2-.5)*.54);
  }
- return {load,play,slide,land,shuffle};
+ let lastKey=0;
+ function typing(count,erase=false){
+  // Separate pasted letters slightly instead of stacking their transients.
+  for(let i=0;i<count;i++){
+   lastKey=(lastKey+1+Math.floor(Math.random()*2))%3;
+   play('key'+lastKey,erase?.075:.097,(erase?.82:.97)+Math.random()*.08,i*.031);
+  }
+ }
+ return {load,play,slide,land,shuffle,typing};
 })();
 
 function rustle(draw){foley.slide(draw)}
