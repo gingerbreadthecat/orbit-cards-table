@@ -576,32 +576,70 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #portraitPicker.editing>.profilePreview{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
 #portraitPicker .profilePreview .previewAvatar{flex:0 0 62px;width:62px;height:62px;border:2px solid white;border-radius:8px;cursor:default}
 #portraitPicker .profilePreview input{flex:1;min-width:0;height:36px;border:0;border-radius:6px;background:#0b172a;color:#fff;padding:0 8px;box-sizing:border-box;font:700 14px system-ui;outline:none}
-#portraitPicker.editing{width:min(295px,100vw);height:min(364px,100dvh);max-width:none;max-height:none;box-sizing:border-box;border-radius:8% / 6%;padding:10px 14px;overflow:auto}
-#portraitPicker button.portrait[data-avatar]{background-size:540% 432%!important;background-position:var(--crew-crop-pos)!important;border:0!important;outline:none!important;box-shadow:none!important;border-radius:6px}
-#portraitPicker button.portrait[data-avatar][aria-pressed=true]{outline:none!important;box-shadow:none!important;filter:brightness(1.25)!important}
-#portraitPicker .profileFields{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
-#portraitPicker .profileFields input:not([type=file]){width:100%;flex:auto}
-#portraitPicker .profileFields input[type=file]{display:none}
-#portraitPicker .profileFields button{background:linear-gradient(110deg,#7435c6,#210e47);color:white;border:0;border-radius:6px;min-height:28px;width:100%;white-space:nowrap;cursor:pointer}
-#portraitPicker.editing{display:flex;flex-direction:column;overflow:hidden;padding:10px 14px}
-#portraitPicker.editing>header{flex:0 0 auto;margin:0 0 3px}
-#portraitPicker.editing>.profilePreview{flex:0 0 auto;margin:3px 0 7px}
-#portraitPicker.editing>div:not(.profilePreview){flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:4px;justify-items:center;align-items:center}
-#portraitPicker.editing>div:not(.profilePreview)>button.portrait{width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;min-height:0;min-width:0;padding:0!important;box-sizing:border-box}
+#portraitPicker.editing{
+ display:flex;flex-direction:column;gap:14px;width:min(380px,calc(100vw - 24px));
+ max-width:none;max-height:calc(100dvh - 28px);height:fit-content;padding:16px;
+ box-sizing:border-box;overflow:hidden;border:2px solid #8767b0;border-radius:26px;
+ background:linear-gradient(155deg,#2c1e41,#140e22 60%,#1d152b);color:white;
+ box-shadow:0 18px 68px #040110aa; font:600 15px/1.2 Manrope,system-ui,sans-serif
+}
+#portraitPicker::backdrop{background:#080415c9;backdrop-filter:blur(5px)}
+#portraitPicker.editing>header {margin:0;justify-content:space-between}
+#profileHeading{font:800 21px/1.2 Manrope,system-ui,sans-serif;margin:0;color:white;letter-spacing:-.4px}
+#portraitPicker.editing header .profileDone{
+ background:#493261;border-radius:12px;padding:8px 14px!important;
+ color:#f2e7ff;min-height:36px;border:0
+}
+#portraitPicker.editing>.profilePreview{margin:0;gap:14px;flex:none}
+#portraitPicker.editing .profilePreview .previewAvatar{
+ width:80px;height:80px;flex:0 0 80px;border:0;border-radius:20px;
+ outline:1px solid #ffffff50;outline-offset:-1px
+}
+#portraitPicker .profileFields{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
+#portraitPicker .profileFields strong{font-size:17px;overflow-wrap:anywhere;letter-spacing:-.2px}
+#portraitPicker .profileFields input:not([type=file]){width:100%;flex:auto;font-size:16px}
+#portraitPicker .profileFields [hidden]{display:none}
+#portraitPicker .profileFields button{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;
+ background:linear-gradient(110deg,#704aa4,#523579);color:white;
+ border:0;border-radius:11px;width:100%;white-space:nowrap;cursor:pointer
+}
+#portraitPicker .profileFields svg{width:18px;height:18px}
+#portraitPicker.editing>.avatarGrid{
+ position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:9px;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#8260a7 transparent;padding:4px;
+ margin:0 -4px;align-content:start
+}
+#portraitPicker.editing .avatarGrid button.portrait{
+ position:relative;display:block;width:100%;height:auto;min-width:0;
+ aspect-ratio:1;padding:0!important;border:none;border-radius:21%;
+ outline:1px solid #ffffff30!important;outline-offset:-1px!important;
+ box-shadow:none!important;filter:none!important;cursor:pointer
+}
+/* Center an incomplete final row of three portraits. */
+#portraitPicker.editing .avatarGrid button:nth-child(4n+1):nth-last-child(3),
+#portraitPicker.editing .avatarGrid button:nth-child(4n+1):nth-last-child(3)~button{translate:calc(50% + 4px) 0}
+#portraitPicker.editing .avatarGrid button.portrait[aria-pressed=true]{
+ outline:2px solid #85ffdd!important;outline-offset:1px!important
+}
+#portraitPicker.editing .avatarGrid button[aria-pressed=true]::after{
+ content:'✓';position:absolute;bottom:2px;right:2px;
+ border-radius:50%;width:20px;height:20px;box-sizing:border-box;
+ font:900 14px/17px system-ui;color:#172734;background:#85ffdd;border:1.5px solid #123044
+}
+#portraitPicker.editing button:focus-visible{outline:2px solid white!important;outline-offset:2px!important}
 #portraitPicker.editing>small:empty{display:none}
-#portraitPicker.editing>small:not(:empty){flex:0 0 auto;font-size:10px;line-height:1.15}
-#portraitPicker.editing>div:not(.profilePreview){grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
-#portraitPicker.editing>div:not(.profilePreview)>button.portrait{width:34px;height:34px;aspect-ratio:1;max-height:100%;max-width:100%}
-#portraitPicker.editing>div:not(.profilePreview){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:80px;align-content:start;gap:8px}
-#portraitPicker.editing>div:not(.profilePreview)>button.portrait{width:72px;height:72px;max-width:100%;max-height:100%}
-#portraitPicker.editing>header button{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;padding:0!important;background:transparent;color:white;border:0!important}
-#portraitPicker.editing>header button svg{display:block;width:26px;height:26px;flex:none}
-#portraitPicker.editing button.portrait[data-avatar]{background-color:#452080!important;filter:none!important;outline:none!important;box-shadow:none!important}
-#portraitPicker.editing button.portrait[data-avatar][aria-pressed=true]{background-color:#452080!important;filter:none!important;outline:2px solid white!important;outline-offset:-2px!important;box-shadow:none!important}
-#portraitPicker.editing button.portrait:is([data-avatar="2"],[data-avatar="7"]){
- background-image:url(crew.png),linear-gradient(110deg,#7435c6,#210e47)!important;
- background-size:540% 432%,100% 100%!important;
- background-position:var(--crew-crop-pos),center!important;background-repeat:no-repeat!important
+#portraitPicker.editing>small:not(:empty){font-size:12px;line-height:1.2}
+@media(max-height:510px),(max-width:345px){
+ #portraitPicker.editing{padding:12px;gap:9px}
+ #portraitPicker.editing .profilePreview .previewAvatar{width:65px;height:65px;flex-basis:65px}
+ #portraitPicker.editing .avatarGrid{gap:7px}
+ #portraitPicker .profileFields button{min-height:34px;font-size:13px!important}
+}
+@media(max-height:330px){
+ #portraitPicker.editing{max-height:calc(100dvh - 10px);overflow-y:auto}
+ #portraitPicker.editing>.avatarGrid{flex:none}
 }
 .portrait:is([data-avatar="2"],[data-avatar="7"]){background-blend-mode:screen,normal!important}
 :is(#panel,#practice,#portraitPicker,#menu,#actions) button:enabled{
@@ -796,21 +834,27 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 #shell #panel:has(#entry:not([hidden])) #entry #code {min-width:0;border-radius:10px!important}
 #shell #panel:has(#entry:not([hidden])) #entry .publicSection {top:441px}
 #shell #panel:has(#entry:not([hidden])) #entry #openRooms {
- width:var(--corner-control)!important;margin:0 auto 0 0!important;
+ width:100%!important;margin:0!important;
  background:var(--menu-surface)!important;border:1px solid var(--menu-edge)!important;color:var(--menu-label)!important;
 }
-/* Corner symbols reuse the eye artwork from the deck. */
-#shell #panel #entry {
- --travel:0px!important;
- --face-width:calc(100% + 28px); /* Include the two 14px panel insets. */
- --corner-inset:calc(var(--face-width) * .03 - 14px);
+/* The editable portrait occupies the former top-left suit mark. */
+#shell #panel #entry {--travel:0px!important}
+#shell #panel #entry::before,#shell #panel #entry::after {content:none}
+#shell #panel #entry #entryAvatar{
+ position:absolute;top:10px;left:1px;display:grid;place-items:center;
+ width:70px!important;height:70px!important;padding:2px!important;margin:0;
+ background:linear-gradient(145deg,#ffe4a0,#b787ff 40%,#72def6)!important;
+ border:none!important;border-radius:22px!important;overflow:visible;
+ box-shadow:0 4px 12px #07021888!important
 }
-#shell #panel #entry::before,#shell #panel #entry::after {
- width:calc(var(--face-width) * .33);height:auto;aspect-ratio:1;background:var(--eye) center/contain no-repeat;
- pointer-events:none;animation:none;translate:none;
+#shell #panel #entry #entryAvatar::before,#shell #panel #entry #entryAvatar::after{content:none!important}
+#entryAvatar .portrait{display:block;width:66px;height:66px;border-radius:20px}
+#shell #panel #entry #entryAvatar svg{
+ position:absolute;right:-5px;bottom:-3px;left:auto;top:auto;transform:none;
+ width:23px;height:23px;box-sizing:border-box;padding:3px;
+ border:2px solid #21162f;border-radius:50%;background:#dfc7ff;color:#241637
 }
-#shell #panel #entry::before {top:1%;left:var(--corner-inset)}
-#shell #panel #entry::after {bottom:1%;right:var(--corner-inset);transform:rotate(180deg)}
+#shell #panel #entry #entryAvatar:focus-visible{outline:2px solid white!important;outline-offset:3px!important}
 #shell #panel #entry .divider {
  top:235px;pointer-events:none;background:none;--symbol:222px;
 }
@@ -844,16 +888,15 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 #shell #panel #lobby #leave {left:-4px;top:10px;width:36px;height:34px}
 #shell #panel #lobby #leave svg {width:23px;height:23px}
-#shell #panel #lobby h1 {
- position:absolute;left:31px;top:10px;margin:0;padding:0;
- background:none;text-shadow:none;font:800 17px/34px Manrope,system-ui,sans-serif;letter-spacing:0;
+#shell #panel #lobby .roomTools {
+ position:absolute;top:11px;right:0;display:flex;align-items:center;gap:9px;
 }
 #shell:has(#lobby:not([hidden])) #notice:not(:empty) {
  position:absolute;top:4px;left:50%;translate:-50% 0;z-index:5;pointer-events:none;
  max-width:95%;color:white;background:#382455;border:1px solid #735b94;
 }
 #shell #panel #lobby #copy {
- top:11px;right:41px;height:32px;display:flex;gap:10px;
+ position:static;margin:0;height:32px;display:flex;align-items:center;gap:10px;
 }
 #shell #panel #lobby :is(#copy,#warmup) svg {position:static;transform:none;flex:none}
 #shell #panel #lobby #options {gap:9px 10px}
@@ -966,14 +1009,18 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 
 /* One settings button stays in the header as the card switches sides. */
 #shell #panel #panelSettings {
- position:absolute;z-index:4;right:14px;top:6px;display:grid;place-items:center;
+ position:absolute;z-index:4;right:14px;top:6px;display:grid;grid-template:1fr / 1fr;place-items:center;
  box-sizing:border-box;width:29px;height:29px;min-width:0;margin:0;padding:0!important;
- color:#f1e5ff!important;background:linear-gradient(150deg,#39294f,#221932)!important;
- border:1px solid #997ac1!important;border-radius:9px!important;
- box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0006!important;
 }
-#shell #panel:has(#lobby:not([hidden])) #panelSettings {right:16px;top:11px;width:32px;height:32px}
-#shell #panel #panelSettings svg {position:static;transform:none;width:60%;height:60%;pointer-events:none}
+@layer lobbyTheme {
+ #shell #panel #panelSettings {
+  color:#f1e5ff!important;background:linear-gradient(145deg,#71fada34,#251930)!important;
+  border:1px solid #71fada9c!important;border-radius:9px!important;
+  box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0006!important;
+ }
+}
+#shell #panel #lobby #panelSettings {position:static;width:32px;height:32px;flex:none}
+#shell #panel #panelSettings svg {position:static;transform:none;width:68%;height:68%;pointer-events:none}
 #shell #panel #panelSettings:focus-visible {outline:2px solid white!important;outline-offset:2px}
 #shell #panel #panelSettings:hover {filter:brightness(1.2)}
 #soundMenu {
@@ -1049,7 +1096,9 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
  background:#140e24;border:1px solid #4e3a65;box-shadow:inset 0 -2px #a16ce5;
  color:white;border-radius:10px;font:600 14px Manrope,system-ui,sans-serif
 }
-#directoryName::placeholder{color:#c6bbdf}
+#directoryName::placeholder{color:#c6bbdf;letter-spacing:-.22px}
+#directoryName{color-scheme:dark;min-width:0}
+#directoryName:placeholder-shown::-webkit-search-cancel-button{display:none}
 #panel #directory #list{
  display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;
  margin:0;padding:1px 0 3px;overflow-x:hidden;overflow-y:auto;

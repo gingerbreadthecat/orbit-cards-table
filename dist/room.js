@@ -86,7 +86,7 @@ window.addEventListener('pagehide',()=>{
  const view={key:net.key,profile:!!document.querySelector('#portraitPicker[open]'),menu:byId('menu').open,list:entryCard.classList.contains('turned'),scroll:byId('shell').scrollTop,pageScroll:document.scrollingElement.scrollTop}
  if(view.profile){view.name=profileName.value;view.avatar=pendingAvatar}
  if(net.state?.game){view.game=captureGameView();view.session=displayed?.game.id;view.move=displayed?.game.move}
- if(!net.state){view.entryName=byId('nickname').value;view.entryCode=byId('code').value}
+ if(!net.state){view.entryName=byId('nickname').value;view.entryCode=byId('code').value;view.search=directoryName.value}
  sessionStorage.orbitRoomView=JSON.stringify(view)
 })
 function button(text,run,style=''){
@@ -119,7 +119,7 @@ const panelSettings=button('',()=>{
 panelSettings.id='panelSettings'
 panelSettings.setAttribute('aria-label','Настройки звука')
 panelSettings.setAttribute('aria-haspopup','dialog')
-panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M9.8 2.4Q12 1.7 14.2 2.4L14.9 5Q15.6 5.3 16.4 5.9L19 5.3Q20.9 6.7 21.3 9L19.42 10.83Q19.58 12 19.42 13.17L21.3 15Q20.9 17.3 19 18.7L16.4 18.1Q15.6 18.7 14.9 19L14.2 21.6Q12 22.3 9.8 21.6L9.1 19Q8.4 18.7 7.6 18.1L5 18.7Q3.1 17.3 2.7 15L4.58 13.17Q4.42 12 4.58 10.83L2.7 9Q3.1 6.7 5 5.3L7.6 5.9Q8.4 5.3 9.1 5Z"/><circle cx="12" cy="12" r="3.3"/></svg>'
+panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f1ecff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20M2 12h20M2 19h20"/><g stroke="#74ffdf" fill="#1e243b"><circle cx="8" cy="5" r="2.6"/><circle cx="16" cy="12" r="2.6"/><circle cx="9" cy="19" r="2.6"/></g></svg>'
 byId('entryFront').append(panelSettings)
 
 const lobbyEye=document.querySelector('#entry .divider')
@@ -144,6 +144,8 @@ function showEntry(){
  byId('entry').hidden=false
  byId('lobby').hidden=true
  lastListing=''
+ directoryRooms=[]
+ directoryName.value=''
  roomList.textContent='Поиск лобби…'
  roomList.classList.remove('empty-rooms')
  byId('roomsTotal').textContent=''
@@ -151,9 +153,16 @@ function showEntry(){
 }
 function enter(action,code){
  if(action==='JOIN'&&net.resumeCode===code&&net.resumeKey===savedSeat(code))return net.resume(code)
- const field=directory.inert?byId('nickname'):directoryName
+ const field=byId('nickname')
  const name=field.value.trim()
- if(!name||[...name].length>12){field.focus();return}
+ if(!name||[...name].length>12){
+  if(!directory.inert){
+   // Keep the intended destination if the visitor has not entered a name yet.
+   byId('code').value=code
+   setDirectory(false,true,field)
+  }else field.focus()
+  return
+ }
  localStorage.orbitNickname=sessionStorage.playerName=name
  net.send(action,{name,code,avatar:chosenAvatar})
 }
@@ -256,18 +265,20 @@ const directoryName=byId('directoryName')
 const roomList=byId('list')
 const reduceFlip=matchMedia('(prefers-reduced-motion: reduce)')
 let flip=null
-let lastListing=''
-directoryName.oninput=()=>{byId('nickname').value=directoryName.value}
+let lastListing='',directoryRooms=[]
+directoryName.oninput=()=>{
+ roomList.scrollTop=0
+ showList(directoryRooms)
+}
 
 // Keep both faces mounted so text, focus and live data survive a turn.
-function setDirectory(open,animate=true){
+function setDirectory(open,animate=true,focusAfter=null){
  if(animate&&(flip||net.busy||net.state))return
  flip?.cancel()
  flip=null
  entryCard.classList.toggle('turned',open)
  byId('openRooms').setAttribute('aria-expanded',String(open))
  if(open){
-  directoryName.value=byId('nickname').value
   roomList.hidden=false
   if(animate)net.poll()
  }
@@ -277,7 +288,7 @@ function setDirectory(open,animate=true){
   byId('entryFront').inert=open
   directory.inert=!open
   roomList.hidden=!open
-  if(animate)byId(open?'closeRooms':'openRooms').focus({preventScroll:true})
+  if(animate)(focusAfter||byId(open?'closeRooms':'openRooms')).focus({preventScroll:true})
  }
  if(!animate||reduceFlip.matches){finish();return}
  entryCard.inert=true
@@ -295,23 +306,38 @@ reduceFlip.addEventListener('change',()=>{if(reduceFlip.matches)flip?.finish()})
 byId('openRooms').onclick=()=>setDirectory(true)
 byId('closeRooms').onclick=()=>setDirectory(false)
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!directory.inert&&!soundMenu.open&&!byId('shell').hidden)setDirectory(false)
+ if(e.key!=='Escape'||directory.inert||soundMenu.open||byId('shell').hidden)return
+ if(directoryName.value){
+  e.preventDefault()
+  directoryName.value=''
+  directoryName.dispatchEvent(new Event('input'))
+ }else setDirectory(false)
 })
 
-function showList(rooms){
+function showList(allRooms){
  if(roomList.hidden)return
+ directoryRooms=allRooms
+ const query=directoryName.value.trim().toLowerCase()
+ const rooms=query?allRooms.filter(room=>room.name.toLowerCase().includes(query)):allRooms
  const resumeCode=net.resumeCode&&net.resumeKey===savedSeat(net.resumeCode)?net.resumeCode:null
  // Polling must not steal focus or reset the scroll position.
- const signature=JSON.stringify([rooms,resumeCode])
+ const signature=JSON.stringify([rooms,resumeCode,query,allRooms.length])
  if(signature===lastListing)return
  lastListing=signature
  const scroll=roomList.scrollTop
  const focused=roomList.contains(document.activeElement)?document.activeElement.dataset.code:null
  const items=document.createDocumentFragment()
  byId('roomsTotal').textContent=rooms.length
- directoryName.hidden=!rooms.length
+ directoryName.hidden=!allRooms.length&&!query
  roomList.classList.toggle('empty-rooms',!rooms.length)
- if(!rooms.length)items.append(byId('noRooms').content.cloneNode(true))
+ if(!rooms.length){
+  const empty=byId('noRooms').content.cloneNode(true)
+  if(query){
+   empty.querySelector('strong').textContent='Лобби не найдено'
+   empty.querySelector('span').textContent='Попробуйте другое имя'
+  }
+  items.append(empty)
+ }
  for(const room of rooms){
   const row=byId('roomLine').content.firstElementChild.cloneNode(true)
   row.querySelector('b').textContent=Array.from(room.name)[0].toUpperCase()
@@ -377,7 +403,7 @@ function showRoom(r,enter=false){
  const revealLobby=()=>{
   setDirectory(false,false)
   entryCard.hidden=true
-  byId('panel').append(panelSettings)
+  byId('copy').before(panelSettings)
   byId('entry').hidden=true
   byId('lobby').hidden=false
   if(lobbyEye.parentElement!==byId('lobby'))byId('lobby').append(lobbyEye)
@@ -626,6 +652,7 @@ showEntry()
 if(savedRoomView&&!savedRoomView.key){
  if(typeof savedRoomView.entryName==='string')byId('nickname').value=savedRoomView.entryName
  if(typeof savedRoomView.entryCode==='string')byId('code').value=savedRoomView.entryCode
+ if(typeof savedRoomView.search==='string')directoryName.value=savedRoomView.search
  if(savedRoomView.list)setDirectory(true,false)
  savedRoomView=null
 }
@@ -642,45 +669,49 @@ window.turnEnd=()=>{
 }
 
 byId('warmup').onclick=()=>{
- localStorage.orbitNickname=net.state.players.find(p=>p.id===net.state.me).name
+ const me=net.state.players.find(p=>p.id===net.state.me)
+ localStorage.orbitNickname=me.name
+ if(me.avatar!=null)rememberAvatar(me.avatar)
  const {view='3d',timing='off',mode,max}=net.state.settings
  const params=new URLSearchParams({test:1,view,timing,mode,bots:max-1})
  location.href='game.html?'+params
 }
 
-const avatarChoices=[2,7,33]
+const avatarChoices=new Map([
+ [83,'Айсара'],[84,'Огненный титан'],[85,'Эйра'],[86,'Затмение'],[87,'Рубиновая владычица'],
+ [88,'Повелитель глубин'],[89,'Соларис'],[90,'Аметистовый страж'],[91,'Богомол'],[92,'Лунный ветер'],
+ [93,'Гелион'],[94,'Сирена'],[95,'Тень бездны'],[96,'Древний оракул'],[97,'Аврора'],
+ [98,'Звёздный дракон'],[99,'Королева ночи'],[100,'Громовержец'],[101,'Лира'],[102,'Око вечности'],
+ [2,'Лазурь'],[7,'Сирена · Классика'],[33,'Аврора · Классика']
+])
 const storedAvatar=localStorage.getItem('orbitAvatar')
 let chosenAvatar=storedAvatar?.startsWith('data:image/jpeg;base64,')?storedAvatar:Number(storedAvatar)
-if(typeof chosenAvatar!=='string'&&!avatarChoices.includes(chosenAvatar))chosenAvatar=avatarChoices[0]
+if(typeof chosenAvatar!=='string'&&!avatarChoices.has(chosenAvatar))chosenAvatar=83
+const entryAvatar=byId('entryAvatar')
+function rememberAvatar(value){
+ chosenAvatar=value
+ setPortrait(entryAvatar.querySelector('.portrait'),value)
+ localStorage.setItem('orbitAvatar',String(value))
+}
+setPortrait(entryAvatar.querySelector('.portrait'),chosenAvatar)
+entryAvatar.onclick=()=>editProfile()
 const portraitPicker=document.createElement('dialog')
 portraitPicker.id='portraitPicker'
-portraitPicker.innerHTML='<header><button type="button" aria-label="Назад"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7L11 17L21 27"/></svg></button></header><div></div>'
+portraitPicker.setAttribute('aria-labelledby','profileHeading')
+portraitPicker.innerHTML='<header><h2 id="profileHeading"></h2><button type="button" class="profileDone">Готово</button></header><div class="avatarGrid" role="group" aria-label="Галерея аватарок"></div>'
 document.body.append(portraitPicker)
-portraitPicker.querySelector('button').onclick=closeProfile
+const profileDone=portraitPicker.querySelector('.profileDone')
+profileDone.onclick=closeProfile
 portraitPicker.oncancel=e=>{e.preventDefault();closeProfile()}
-for(const i of avatarChoices){
- const tile=document.createElement('button')
- tile.className='portrait'
- tile.setAttribute('aria-label','Аватарка '+(i+1))
+const avatarGrid=portraitPicker.querySelector('.avatarGrid')
+for(const [i,name] of avatarChoices){
+ const tile=button('',()=>chooseAvatar(i),'portrait')
+ tile.setAttribute('aria-label',name)
+ tile.title=name
  setPortrait(tile,i)
- tile.setAttribute('aria-pressed',String(i===chosenAvatar))
- tile.onclick=()=>{
-  if(profileMode){
-   pendingAvatar=i
-   markAvatar(i)
-   queueProfileSave(0)
-   return
-  }
-  chosenAvatar=i
-  localStorage.setItem('orbitAvatar',String(i))
-  portraitPicker.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false')
-  tile.setAttribute('aria-pressed','true')
-  portraitPicker.close()
- }
- portraitPicker.lastElementChild.append(tile)
+ avatarGrid.append(tile)
 }
-
-let profileMode=false,pendingAvatar
+let profileMode=false,pendingAvatar,photoVersion=0
 const profileName=document.createElement('input')
 profileName.placeholder='Ваш ник'
 profileName.setAttribute('aria-label','Ваш ник')
@@ -698,14 +729,17 @@ const photoInput=document.createElement('input')
 photoInput.type='file'
 photoInput.accept='image/*'
 photoInput.hidden=true
+const avatarName=document.createElement('strong')
 const uploadPhoto=document.createElement('button')
 uploadPhoto.type='button'
-uploadPhoto.textContent='Загрузить фото'
+uploadPhoto.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Загрузить фото'
 uploadPhoto.onclick=()=>photoInput.click()
 photoInput.onchange=async()=>{
  const file=photoInput.files[0]
  photoInput.value=''
- if(!file||!profileMode)return
+ if(!file||!portraitPicker.open)return
+ const version=++photoVersion
+ profileDone.disabled=true
  try{
   const photo=await createImageBitmap(file)
   const canvas=document.createElement('canvas')
@@ -716,38 +750,54 @@ photoInput.onchange=async()=>{
   let quality=.8,data=canvas.toDataURL('image/jpeg',quality)
   while(data.length>24000&&quality>.2){quality-=.1;data=canvas.toDataURL('image/jpeg',quality)}
   if(data.length>24000)throw Error('Фото слишком большое')
-  if(!profileMode)return
-  pendingAvatar=data
-  markAvatar(data)
-  queueProfileSave(0)
- }catch{profileError.textContent='Не удалось открыть фото. Выберите другое изображение.'}
+  if(version===photoVersion&&portraitPicker.open)chooseAvatar(data)
+ }catch{
+  if(version===photoVersion)profileError.textContent='Не удалось открыть фото. Выберите другое изображение.'
+ }finally{
+  if(version===photoVersion)profileDone.disabled=false
+ }
 }
-profileFields.append(profileName,uploadPhoto,photoInput)
+profileFields.append(avatarName,profileName,uploadPhoto,photoInput)
 profilePreview.append(previewAvatar,profileFields)
 portraitPicker.querySelector('header').after(profilePreview)
 portraitPicker.append(profileError)
 function markAvatar(n){
  setPortrait(previewAvatar,n)
- for(const el of portraitPicker.querySelectorAll('button.portrait'))el.setAttribute('aria-pressed',String(+el.dataset.avatar===n))
+ avatarName.textContent=avatarChoices.get(n)||'Ваше фото'
+ for(const el of avatarGrid.children)el.setAttribute('aria-pressed',String(+el.dataset.avatar===n))
 }
-function editProfile(p){
- profileMode=true
- pendingAvatar=typeof p.avatar==='string'?p.avatar:avatarChoices.includes(p.avatar)?p.avatar:avatarChoices[0]
- profileName.value=p.name
+function chooseAvatar(value){
+ photoVersion++
+ profileDone.disabled=false
+ pendingAvatar=value
+ profileError.textContent=''
+ markAvatar(value)
+ if(profileMode)queueProfileSave(0)
+ else rememberAvatar(value)
+}
+function editProfile(p=null){
+ profileDone.disabled=false
+ profileMode=!!p
+ pendingAvatar=p?.avatar??chosenAvatar
+ profileName.value=p?.name||''
+ profileName.hidden=!p
+ avatarName.hidden=!!p
+ byId('profileHeading').textContent=p?'Профиль':'Аватарка'
  profileError.textContent=''
  markAvatar(pendingAvatar)
  portraitPicker.classList.add('editing')
  portraitPicker.showModal()
+ const selected=avatarGrid.querySelector('[aria-pressed=true]')
+ avatarGrid.scrollTop=selected?selected.offsetTop-(avatarGrid.clientHeight-selected.offsetHeight)/2:0
 }
 function closeProfile(){
- if(!portraitPicker.open)return
- portraitPicker.close()
+ if(portraitPicker.open)portraitPicker.close()
 }
 portraitPicker.onclose=()=>{
+ photoVersion++
  if(profileMode)queueProfileSave(0)
  profileMode=false
  portraitPicker.classList.remove('editing')
- markAvatar(chosenAvatar)
 }
 let profileSaveTimer,desiredProfile,savingProfile=false
 profileName.maxLength=12
@@ -776,8 +826,7 @@ async function saveProfileChanges(){
   const saved=net.state?.players.find(p=>p.id===net.state.me)
   if(net.key===draft.key&&saved?.name===draft.name&&saved.avatar===draft.avatar){
    localStorage.orbitNickname=sessionStorage.playerName=byId('nickname').value=draft.name
-   localStorage.setItem('orbitAvatar',String(draft.avatar))
-   chosenAvatar=draft.avatar
+   rememberAvatar(draft.avatar)
   }else if(!desiredProfile&&net.key===draft.key){
    if(!net.online)desiredProfile=draft
    else profileError.textContent=byId('notice').textContent||'Попробуйте ещё раз'

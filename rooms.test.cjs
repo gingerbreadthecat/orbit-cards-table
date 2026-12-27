@@ -28,6 +28,14 @@ test('01 create and retry',()=>{
  assert.match(first.code,/^[A-F0-9]{6}$/)
 })
 test('02 join',()=>assert.equal(fixture().join(1).players.length,2))
+test('new portrait atlas on join and profile changes',()=>{
+ const {send,r}=fixture()
+ send(1,'JOIN',{code:r.code,avatar:102})
+ assert.equal(r.players[1].avatar,102)
+ send(1,'PROFILE',{avatar:83})
+ assert.equal(r.players[1].avatar,83)
+ assert.throws(()=>send(1,'PROFILE',{avatar:103}),/аватарку/)
+})
 test('03 missing and invalid code',()=>{
  const {send,r}=fixture()
  for(const code of ['xyz',r.code==='ABC000'?'000000':'ABC000'])assert.throws(()=>send(1,'JOIN',{code}))

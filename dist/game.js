@@ -409,7 +409,8 @@ const portraitAtlases=[
  {first:20,last:32,file:'cosmic-crew.png',columns:4,rows:3},
  {first:32,last:51,file:'alien-crew-v2.png',columns:5,rows:4},
  {first:51,last:67,file:'alien-crew-v3.png',columns:4,rows:4},
- {first:67,last:83,file:'alien-crew-v4.png',columns:4,rows:4}
+ {first:67,last:83,file:'alien-crew-v4.png',columns:4,rows:4},
+ {first:83,last:103,file:'cosmic-portraits.webp',columns:5,rows:4}
 ];
 const portraitGradient='linear-gradient(110deg,#7435c6,#210e47) center/cover no-repeat';
 function setPortrait(el,index){

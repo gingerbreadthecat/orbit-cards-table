@@ -4,7 +4,7 @@ function check(condition,message){
  if(!condition)throw Object.assign(Error(message),{name:'RoomError'})
 }
 function validAvatar(value){
- if(Number.isInteger(value))return value>=0&&value<83
+ if(Number.isInteger(value))return value>=0&&value<103
  return typeof value==='string'&&value.length<=24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
 }
 const transitions={WAITING:['STARTING'],STARTING:['WAITING','IN_PROGRESS'],IN_PROGRESS:['FINISHED'],FINISHED:['WAITING','IN_PROGRESS']}
