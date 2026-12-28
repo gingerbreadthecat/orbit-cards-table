@@ -124,6 +124,9 @@ class Connection{
   const enter=action==='CREATE'||action==='JOIN'
   if(enter&&!this.key)this.key=randomKey(32)
   const key=this.key
+  // Reopening the directory can start another poll before this one resolves.
+  const cycle=this.cycle
+  const outdated=()=>key!==this.key||(action==='LIST'&&cycle!==this.cycle)
   const payload={action,key,request:randomKey(16),rev:this.state?.rev,...data}
   if(action==='LIST'){
    payload.seatKey=savedSeat(localStorage.orbitLastSeat)
@@ -151,7 +154,7 @@ class Connection{
      result=await request(payload)
     }
    }
-   if(key!==this.key)return
+   if(outdated())return
    if(result.unchanged){
     if(!this.state||this.state.rev!==result.rev)return
     result={...this.state,serverTime:result.serverTime,clockOffset:result.clockOffset}
@@ -193,7 +196,7 @@ class Connection{
     showRoom(result,enter)
    }
   }catch(error){
-   if(key!==this.key)return
+   if(outdated())return
    if(error.rejected){
     this.online=true
     if(data.resumeCode){this.key=null;this.resumeCode=null;byId('notice').textContent=error.message}

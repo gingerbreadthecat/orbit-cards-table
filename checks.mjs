@@ -235,6 +235,38 @@ async function checkLobby(page,url){
  console.log('Training navigation OK')
 }
 
+async function checkDirectoryRecovery(page,url){
+ const endpoint=url+'/room'
+ let offline=true
+ const intercept=route=>offline&&route.request().postDataJSON().action==='LIST'
+  ?route.abort('failed'):route.continue()
+ await page.route(endpoint,intercept)
+ try{
+  await open(page,url,'/index.html')
+  await page.waitForFunction(()=>net.online&&!byId('entry').inert)
+  await clickMenuButton(page,'#openRooms')
+  await page.waitForFunction(()=>!net.online&&!byId('directory').inert,null,{timeout:3500})
+  await clickMenuButton(page,'#closeRooms')
+  await page.waitForFunction(()=>!byId('entryFront').inert)
+  await clickMenuButton(page,'#entryAvatar')
+  await page.waitForSelector('#portraitPicker[open]',{timeout:2500})
+  await clickMenuButton(page,'.profileDone')
+  await page.waitForSelector('#portraitPicker',{state:'hidden',timeout:2500})
+  await page.locator('#nickname').fill('OrbitGuest')
+  offline=false
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await page.waitForFunction(()=>net.online&&!byId('network').textContent,null,{timeout:4000})
+  await clickMenuButton(page,'#openRooms')
+  await page.waitForFunction(()=>!byId('directory').inert&&!!document.querySelector('#list .vacant'))
+  await clickMenuButton(page,'#closeRooms')
+  await page.waitForFunction(()=>!byId('entryFront').inert,null,{timeout:2500})
+  assert.equal(await page.locator('#nickname').inputValue(),'OrbitGuest')
+  console.log('Directory outage, local profile and recovery without a reload OK')
+ }finally{
+  await page.unroute(endpoint,intercept)
+ }
+}
+
 async function checkDirectory(page,url,rooms){
  const hosts=[]
  function publish(i){
@@ -718,7 +750,7 @@ try{
  if(mode==='atlas'||mode==='sight')await generateAtlas(page,url,mode==='sight')
  else{
   if(includes('hands'))await checkHands(page,url)
-  if(includes('measure')){await checkLobby(page,url);await checkDirectory(page,url,rooms)}
+  if(includes('measure')){await checkLobby(page,url);await checkDirectoryRecovery(page,url);await checkDirectory(page,url,rooms)}
   if(includes('audio'))await checkAudio(page,url)
   if(includes('fx'))await checkEffects(page,url)
   if(includes('motion'))await checkMotion(page,url)

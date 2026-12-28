@@ -167,7 +167,9 @@ function fillSettings(settings){
 function controls(){
  const r=net.state
  const blocked=net.busy||!net.online
- byId('entry').inert=blocked||!!sessionStorage.orbitRoom
+ // A directory timeout should not disable local controls on the front face.
+ // Keep the seat lock while joining, sending a command or restoring a room.
+ byId('entry').inert=net.busy||!!sessionStorage.orbitRoom
  roomList.inert=byId('entry').inert
  directoryName.disabled=byId('entry').inert
  resumeRoom.hidden=!!r||!net.resumeCode||!net.resumeKey||net.resumeKey!==savedSeat(net.resumeCode)
@@ -602,6 +604,7 @@ if(savedRoomView&&!savedRoomView.key){
 controls()
 net.poll()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)net.poll()})
+window.addEventListener('online',()=>{if(!net.online)net.poll()})
 
 byId('code').addEventListener('input',()=>{byId('code').value=byId('code').value.replace(/[^0-9]/g,'').slice(0,6)})
 
