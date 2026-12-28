@@ -1,64 +1,3 @@
-byId('entry').style.setProperty('--eye',orbitArt.eye)
-function animateLobbyEye(){
- const host=document.querySelector('#entry .divider')
- host.innerHTML=`<svg viewBox="0 14 100 72" fill="white" stroke="#101020" stroke-width="5">
- <defs>
- <path id="lid" d="M3 50Q50 -11 97 50Q50 111 3 50Z"/>
- <clipPath id="opening"><use href="#lid"/></clipPath>
- <clipPath id="iris"><circle cx="50" cy="50" r="27"/></clipPath>
- </defs>
- <g clip-path="url(#opening)">
- <rect width="100" height="100" stroke="none"/>
- <g id="gaze">
- <g clip-path="url(#iris)">${quadrants}</g>
- <circle cx="50" cy="50" r="27" fill="none"/>
- <circle fill="black" cx="50" cy="50" r="11"/>
- <circle stroke="none" cx="55" cy="44" r="5"/>
- <path id="spark" fill="white" stroke="none" d="M55 32L57 42L67 44L57 46L55 56L53 46L43 44L53 42Z"/>
- </g></g><use href="#lid" fill="none" stroke-linejoin="round"/></svg>`
- const lid=byId('lid'),gaze=byId('gaze')
- const ease=t=>t*t*(3-2*t)
- let saved=null;try{saved=JSON.parse(sessionStorage.lobbyEyeState||'null')}catch{}
- let current=saved
- window.addEventListener('pagehide',()=>{if(current)sessionStorage.lobbyEyeState=JSON.stringify({...current,next:Math.max(0,nextBlink-performance.now())})})
- let nextBlink=performance.now()+(saved?.next??(90000+Math.random()*90000))
- function gesture(){
-  if(!host.getClientRects().length||document.hidden){setTimeout(gesture,1000);return}
-  const side=Math.random()<.5?-1:1
-  const squint=Math.random()<.65 ? .55 : 1
-  const resume=saved;saved=null
-  const blink=resume?.active?resume.blink:performance.now()>=nextBlink
-  const frames=resume?.active?resume.frames:blink?[[0,0,0,1],[440,0,0,0],[600,0,0,0],[1170,0,0,1]]:[[0,0,0,1],[650,0,0,1],[1220,side*13,-4,1],
-   [1700,side*13,-4,squint],[2080,side*13,-4,squint],
-   [2770,-side*12,2,1],[3360,-side*12,2,1],[3820,0,0,1]]
-  const start=performance.now()-(resume?.active?resume.elapsed:0)
-  function frame(now){
-   const t=Math.max(0,now-start)
-   current={active:true,blink,frames,elapsed:t}
-   const i=frames.findIndex(a=>a[0]>t)
-   const a=frames[i<0?frames.length-2:i-1],b=i<0?frames.at(-1):frames[i]
-   const k=ease(Math.min(1,(t-a[0])/(b[0]-a[0])))
-   const at=n=>a[n]+k*(b[n]-a[n])
-   const h=at(3)
-   const gap=blink?h:1
-   host.parentElement.style.setProperty('--closed',1-gap)
-   lid.setAttribute('d',`M3 50Q50 ${54-65*h} 97 50Q50 ${54+57*h} 3 50Z`)
-   gaze.setAttribute('transform',`translate(${at(1)} ${at(2)})`)
-   if(i<0){
-    if(blink)nextBlink=start+90000+Math.random()*90000
-    const remaining=nextBlink-now
-    current={active:false,elapsed:0}
-    const pause=1800+Math.random()*2400
-    setTimeout(gesture,remaining<pause+3820?Math.max(0,remaining):pause)
-   }
-   else requestAnimationFrame(frame)
-  }
-  requestAnimationFrame(frame)
- }
- host.parentElement.style.setProperty("--closed",0)
- gesture()
-}
-if(matchMedia('(prefers-reduced-motion:no-preference)').matches)animateLobbyEye()
 const net=new Connection()
 let savedRoomView=null
 try{savedRoomView=JSON.parse(sessionStorage.orbitRoomView||'null')}catch{}
@@ -119,18 +58,14 @@ const panelSettings=button('',()=>{
 panelSettings.id='panelSettings'
 panelSettings.setAttribute('aria-label','Настройки звука')
 panelSettings.setAttribute('aria-haspopup','dialog')
-panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f1ecff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="8.94,4.61 10.01,4.25 10.10,1.57 13.90,1.57 13.99,4.25 15.06,4.61 16.07,5.11 18.03,3.28 20.72,5.97 18.89,7.93 19.39,8.94 19.75,10.01 22.43,10.10 22.43,13.90 19.75,13.99 19.39,15.06 18.89,16.07 20.72,18.03 18.03,20.72 16.07,18.89 15.06,19.39 13.99,19.75 13.90,22.43 10.10,22.43 10.01,19.75 8.94,19.39 7.93,18.89 5.97,20.72 3.28,18.03 5.11,16.07 4.61,15.06 4.25,13.99 1.57,13.90 1.57,10.10 4.25,10.01 4.61,8.94 5.11,7.93 3.28,5.97 5.97,3.28 7.93,5.11 8.94,4.61" stroke="#d7ddff" stroke-width="1.7" fill="#3c2958"/><path stroke-width="2.1" stroke="#83e7ff" d="M8.5 11v3m3.5-6v8m3.5-6v3.5"/></svg>'
+panelSettings.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f1ecff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="8.94,4.61 10.01,4.25 10.10,1.57 13.90,1.57 13.99,4.25 15.06,4.61 16.07,5.11 18.03,3.28 20.72,5.97 18.89,7.93 19.39,8.94 19.75,10.01 22.43,10.10 22.43,13.90 19.75,13.99 19.39,15.06 18.89,16.07 20.72,18.03 18.03,20.72 16.07,18.89 15.06,19.39 13.99,19.75 13.90,22.43 10.10,22.43 10.01,19.75 8.94,19.39 7.93,18.89 5.97,20.72 3.28,18.03 5.11,16.07 4.61,15.06 4.25,13.99 1.57,13.90 1.57,10.10 4.25,10.01 4.61,8.94 5.11,7.93 3.28,5.97 5.97,3.28 7.93,5.11 8.94,4.61" stroke="#ffd2b2" stroke-width="1.7" fill="#3a2a3c"/><path stroke-width="2.1" stroke="#ffb36b" d="M8.5 11v3m3.5-6v8m3.5-6v3.5"/></svg>'
 byId('entryFront').append(panelSettings)
 
-const lobbyEye=document.querySelector('#entry .divider')
-const resumeRoom=button('Переподключиться',()=>net.resume(net.resumeCode))
-resumeRoom.id='resumeRoom'
-resumeRoom.hidden=true
-byId('joinForm').before(resumeRoom)
+const resumeRoom=byId('resumeRoom')
+resumeRoom.onclick=()=>net.resume(net.resumeCode)
 const leaveIcon=byId('leave')
 leaveIcon.replaceChildren(byId('backHome').querySelector('svg').cloneNode(true))
 leaveIcon.setAttribute('aria-label','Выйти из лобби')
-byId('lobby').style.setProperty('--eye',orbitArt.shield)
 function closeLobbyDialogs(){
  byId('portraitPicker')?.close()
  soundMenu.close()
@@ -140,7 +75,6 @@ function showEntry(){
  displayed=null
  closeLobbyDialogs()
  nicknameDialog.close()
- byId('entry').insertBefore(lobbyEye,byId('joinForm'))
  byId('menu').close()
  byId('board').hidden=true
  byId('panel').hidden=false
@@ -184,7 +118,7 @@ byId('leave').onclick=()=>net.send('LEAVE')
 const awayButton=button('В меню на 5 минут',()=>net.send('AWAY',{session:net.state.game.id}))
 awayButton.id='away'
 byId('quit').before(awayButton)
-byId('quit').textContent='Выйти из партии'
+awayButton.insertAdjacentHTML('afterbegin','<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.2 7M12 8.3v4l2.8 1.8"/></svg>')
 byId('quit').onclick=()=>{
  const next=net.state.players.length>2?'Остальные продолжат играть.':'Партия завершится.'
  if(confirm('Покинуть партию без возможности вернуться? '+next))net.send('LEAVE')
@@ -416,7 +350,6 @@ function showRoom(r,enter=false){
   byId('copy').before(panelSettings)
   byId('entry').hidden=true
   byId('lobby').hidden=false
-  if(lobbyEye.parentElement!==byId('lobby'))byId('lobby').append(lobbyEye)
  }
  if(enter&&!active)window.lobbyFlight(true,revealLobby)
  else if(active||!byId('shell').inert)revealLobby()
@@ -847,21 +780,19 @@ async function saveProfileChanges(){
  }
 }
 
-// Keep both menu cards inside the browser at any window size or zoom.
-;(() => {
- const card = document.querySelector('#panel');
- if (!card) return;
- const fit = () => {
-  const viewport = window.visualViewport;
-  const width = viewport ? viewport.width : window.innerWidth;
-  const height = viewport ? viewport.height : window.innerHeight;
-  const scale = Math.max(.25, Math.min(1.25, (width - 32) / card.offsetWidth, (height - 40) / card.offsetHeight));
-  card.style.setProperty('--card-scale', String(scale));
-  card.style.scale = String(scale);
-  card.style.transformOrigin = 'center';
- };
- new ResizeObserver(fit).observe(card);
- window.addEventListener('resize', fit);
- window.visualViewport?.addEventListener('resize', fit);
- fit();
-})();
+// Keep the cards in the visible area when the keyboard reduces the viewport.
+;(()=>{
+ const fit=()=>{
+  const view=window.visualViewport
+  const w=view?.width||innerWidth,h=view?.height||innerHeight
+  const scale=Math.max(.25,Math.min(1.25,(w-32)/336,(h-40)/568))
+  const style=document.documentElement.style
+  style.setProperty('--menu-scale',scale)
+  style.setProperty('--menu-top',((view?.offsetTop||0)+(h-innerHeight)/2)+'px')
+  style.setProperty('--menu-left',((view?.offsetLeft||0)+(w-innerWidth)/2)+'px')
+ }
+ window.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('scroll',fit)
+ fit()
+})()

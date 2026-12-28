@@ -1,0 +1,143 @@
+@font-face{font-family:Manrope;src:url('fonts/manrope-cyrillic.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:Manrope;src:url('fonts/manrope-latin.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0000-024F}
+
+/* Orbit menu surfaces shared by the lobby and both game modes. */
+:root{
+ --peach:#ffbc80;
+ --sand:#f4c6a9;
+ --cream:#fff7f1;
+ --muted:#c4bccc;
+ --ink:#281427;
+ --amber:linear-gradient(112deg,#ffca80,#ff8859);
+ --plum:linear-gradient(126deg,#554158,#3f334e);
+ --menu-edge:linear-gradient(132deg,#ffd094,#b65c51 19%,#473750 54%,#ed9767);
+ --menu-fill:radial-gradient(ellipse 66% 38% at 50% 113%,#a54a6033,transparent),
+  radial-gradient(ellipse at 53% 10%,#89384935,transparent 58%),
+  linear-gradient(171deg,#201827,#15121e 71%,#21182a);
+ --menu-font:Manrope,system-ui,sans-serif;
+ --menu-scale:1;
+}
+[hidden]{display:none!important}
+:where(.menuFace,#lobby,.practice-card,dialog){
+ color:var(--cream);
+ font:650 16px/1.26 var(--menu-font);
+ font-synthesis:none;
+ border-radius:26px;
+ background:var(--menu-fill);
+ box-shadow:0 19px 39px #05020a82,0 1px 0 #ffffff14;
+ isolation:isolate;
+}
+:where(.menuFace,#lobby,.practice-card,dialog)::before{
+ content:"";
+ position:absolute;inset:0;z-index:-1;
+ pointer-events:none;opacity:.5;
+ background:url(orbit-stars.svg) center top / 100% auto no-repeat;
+}
+:where(.menuFace,#lobby,.practice-card,dialog)::after{
+ content:"";
+ position:absolute;inset:0;z-index:3;pointer-events:none;
+ padding:1.75px;border-radius:inherit;background:var(--menu-edge);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ mask-composite:exclude;
+}
+:is(#panel,#practice,dialog) :is(button,input,select,a,summary){
+ margin:0;padding:0;min-width:0;
+ color:inherit;font:inherit;letter-spacing:-.25px;
+ border:0;border-radius:11px;
+ -webkit-tap-highlight-color:transparent;
+}
+:is(#panel,#practice,dialog) :is(button,a,summary){
+ position:relative;display:flex;align-items:center;justify-content:center;
+ gap:8px;cursor:pointer;font-weight:780;line-height:1.2;
+ background:var(--plum);box-shadow:inset 0 1px 0 #ffffff17;
+ transition:transform .15s,filter .15s;
+}
+:is(#panel,#practice,dialog) button:disabled{cursor:default}
+:is(#panel,#practice,dialog) :is(input:not([type=range]),select){
+ background:#0d0a14ab;box-shadow:inset 0 0 0 1px #e6bbe330;
+ height:49px;display:block;width:100%;padding:0 14px;font-size:16px
+}
+:is(#panel,#practice,dialog) input::placeholder{color:var(--muted);opacity:1}
+:is(#panel,#practice,dialog) :is(button,input,select,a,summary,[role=button]):focus-visible{
+ outline:2px solid #ffd3a0;outline-offset:2px;
+}
+:is(#panel,#practice,dialog) svg{display:block;flex:none;pointer-events:none}
+:is(#panel,#practice,dialog) .icon{
+ width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+:is(#panel,#practice,dialog) :is(h1,h2,h3){margin:0;font-size:20px;letter-spacing:-.65px;font-weight:800}
+:is(#panel,#practice,dialog) :is(#create,#start,.profileDone,.roomLine button:enabled,button[data-key][aria-pressed=true],[type=submit]),
+dialog:is(#menu,#soundMenu,#nicknamePrize+dialog) form button:first-of-type{
+ background:var(--amber);color:var(--ink);
+ box-shadow:inset 0 1px 0 #ffeda79a,0 6px 20px #ff692114;
+}
+#entry :is(#create,#openRooms),dialog:is(#menu,#soundMenu,#nicknamePrize+dialog) :is(button,a,summary){
+ border-radius:5px;
+ clip-path:polygon(0 11px,11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+}
+#entry :is(#create,#openRooms):focus-visible,dialog :is(button,a,summary):focus-visible{
+ outline-offset:-4px;outline-color:currentColor
+}
+@media (hover:hover) and (pointer:fine){
+ :is(#panel,#practice,dialog) :is(button:enabled,a,summary,[role=button]):hover{filter:brightness(1.13)}
+}
+@media (prefers-reduced-motion:no-preference){
+ :is(#panel,#practice,dialog) :is(button:enabled,a,summary):active{transform:translateY(1px) scale(.98)}
+}
+
+/* The volume controls move between the pause card and the menu sound dialog. */
+dialog{
+ margin:auto;border:none;position:fixed;
+ width:min(336px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+ padding:26px 22px;
+ overflow:auto;scrollbar-width:none;overscroll-behavior:contain;
+}
+dialog::backdrop{background:#090515b5;backdrop-filter:blur(2px)}
+dialog:is(#menu,#soundMenu) :is(h1,h2){
+ display:flex;align-items:center;gap:14px;text-align:left;
+ border-bottom:1px solid #f6cbad30;padding:0 0 18px;font-size:21px
+}
+#menu #pauseTitle svg{width:30px;height:30px;color:var(--peach)}
+#soundHeading::before{
+ content:"";width:4px;height:31px;margin:0 15px;border-radius:3px;
+ background:var(--amber);box-shadow:-7px 0 #ffbd80,7px 0 #ffbd80,-14px 0 #ffa06e,14px 0 #ffa06e;
+ clip-path:polygon(-400% 38%,-250% 38%,-250% 19%,-75% 19%,-75% 0,100% 0,100% 16%,350% 16%,350% 38%,500% 38%,500% 62%,350% 62%,350% 84%,100% 84%,100% 100%,-75% 100%,-75% 81%,-250% 81%,-250% 62%,-400% 62%)
+}
+#menu>:not(h1),#soundMenu>:not(h2){margin:16px 0 0}
+#menu :is(button,a,summary),#soundMenu form button,#nicknamePrize+dialog button{
+ width:100%;height:49px;font-size:15px;font-weight:800
+}
+#menu :is(button,a,summary){padding:0 19px;justify-content:start;gap:13px}
+#menu :is(#quit,#returnLobby){background:#562839;color:#ffb1a3}
+#menu #returnLobby{justify-content:center}
+#menu summary{list-style:none;background:#392942}
+#menu summary::-webkit-details-marker{display:none}
+#menu #preferences[open] summary{color:var(--peach)}
+#preferences summary .icon{width:18px;height:18px}
+#soundMenu #preferences{margin:23px 0}
+#soundMenu summary{display:none}
+#preferences label{font-size:14px;display:flex;justify-content:space-between;margin:18px 0 6px}
+#preferences output{font-variant-numeric:tabular-nums;color:var(--peach)}
+#preferences input{
+ display:block;width:100%;cursor:pointer;appearance:none;height:28px;
+ --track:linear-gradient(90deg,#ff9559,#ffd791 var(--level),#57425a var(--level));
+ background:var(--track) center/100% 8px no-repeat;
+}
+#preferences input::-webkit-slider-thumb{
+ appearance:none;width:17px;height:17px;border-radius:50%;background:#fff0d9;
+ box-shadow:0 0 0 3px #ffd5ae33,0 1px 5px #1f101c88
+}
+#preferences input::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff0d9}
+#nicknamePrize+dialog form{display:grid;gap:13px}
+#nicknamePrize+dialog strong{font-size:20px;text-align:center;margin:6px 0}
+#nicknamePrize+dialog small{font-size:12px;color:#d5b9c9}
+#nicknamePrize+dialog option{background:#281d30}
+@media(max-height:460px){
+ dialog{padding:15px 20px}
+ dialog:is(#menu,#soundMenu) :is(h1,h2){font-size:18px;padding-bottom:9px}
+ #menu>:not(h1),#soundMenu>:not(h2),#soundMenu #preferences{margin:9px 0 0}
+ #preferences label{margin:7px 0 0}
+ #menu :is(button,a,summary),#soundMenu form button,#nicknamePrize+dialog button{height:39px}
+}

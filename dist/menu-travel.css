@@ -1,25 +1,14 @@
-#shell{will-change:transform}
-#wall:has(canvas){filter:none;background:#020409}
-#wall canvas{opacity:.46;display:block}
-
-#practice[hidden],#shell[hidden]{display:none!important}
-#practice{position:fixed;inset:0;display:grid;place-items:center;z-index:10;overflow:auto;will-change:transform}
-.practice-card{position:relative;box-sizing:border-box;width:295px;height:364px;background:black;border:4px solid white;border-radius:8% / 6%;box-shadow:0 12px 40px #000b;isolation:isolate}
-.practice-card:before{content:'';position:absolute;inset:4.5% 14%;border-radius:50%;background:white;transform:rotate(29deg);z-index:-1}
-#practiceBack{position:absolute;top:3px;left:5px;width:34px;height:36px;color:white;display:grid;place-items:center}
-#practiceBack svg{width:26px;height:26px}
-
-
-.practice-card form{margin:43px 13px 0;display:grid;gap:12px;color:white;font:600 14px system-ui}
-.practice-card fieldset{margin:0;padding:10px;background:#09162d;border:1px solid #36568b;border-radius:6px;min-width:0}
-.practice-card label{display:flex;align-items:center;justify-content:space-between}
-.practice-card label+label{margin-top:8px}
-.practice-card select{box-sizing:border-box;width:65%;height:34px;background:#102247;border:1px solid #36568b;color:white;border-radius:5px;font:600 13px system-ui}
-.practice-card button{height:36px;border:1px solid #185af3;border-radius:6px;color:white;background:linear-gradient(115deg,#0736cd,#001362);font:italic 900 15px system-ui;cursor:pointer}
-.practice-card button:hover{filter:brightness(1.25)}
-
-#practice #practiceBack{background:none;border:0;padding:0;box-shadow:none}
-.practice-card:before{display:none}
-#practice #soloOptions{margin:0;gap:12px 6px}
-#practice #soloOptions .modeTiles{grid-column:1/-1}
-#practice form :is(button,span,.seats){font-family:system-ui;font-weight:650;font-style:normal;color:white}
+/* The training card uses the same fixed dimensions and view controls as the lobby. */
+.practice-card{padding:0 21px;overflow:hidden}
+.practice-card header{height:69px}
+.practice-card header h2{flex:1}
+.practice-card header>svg{color:var(--sand)}
+#soloOptions{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
+#practice #soloOptions [data-key=view]{height:127px;font-size:15px;gap:7px}
+#soloOptions .sample{height:91px}
+#soloOptions .seats{grid-column:1/-1;row-gap:7px}
+#soloOptions .timerTiles{margin-top:6px}
+#soloOptions .seats span{font-size:14px}
+#practice #soloOptions .seats button{height:42px;font-size:14px}
+#practice #soloOptions .seats [data-choice=off]{font-size:22px}
+#practice button[type=submit]{position:absolute;bottom:23px;width:calc(100% - 42px);height:56px;font-size:17px}

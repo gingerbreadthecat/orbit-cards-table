@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="license" href="music-credits.html"><title>Орбита · Игра</title><link rel="icon" href="orbit-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="motion.css">
+<link rel="license" href="music-credits.html"><title>Орбита · Игра</title><link rel="icon" href="orbit-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="menu.css">
 <canvas id="space" aria-hidden="true"></canvas>
 <main>
 <div id="clock"></div><button id="settings" aria-label="Меню">⚙️</button>
@@ -8,9 +8,10 @@
 <p id="status" aria-live="polite"></p><section id="actions"></section>
 <section id="hand" aria-label="Карты текущего игрока"></section>
 </main>
-<dialog id="menu" aria-labelledby="pauseTitle"><h1 id="pauseTitle">Пауза</h1><form method="dialog"><button>Продолжить</button></form>
+<dialog id="menu" aria-labelledby="pauseTitle"><h1 id="pauseTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM15 4h4v16h-4z"/></svg>Пауза</h1>
+<form method="dialog"><button><svg class="icon" viewBox="0 0 24 24"><path d="M6 4Q6 1 9 3L21 11Q22 12 21 13L9 21Q6 23 6 20Z" stroke="none" fill="currentColor"/></svg>Продолжить</button></form>
 <details id="preferences">
- <summary>Настройки</summary>
+ <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>Настройки</summary>
  <label for="sound">Общая громкость <output id="soundLevel" for="sound"></output></label>
  <input id="sound" type="range" min="0" max="100" value="80">
  <label for="effects">Эффекты <output id="effectsLevel" for="effects"></output></label>
@@ -18,7 +19,7 @@
  <label for="music">Музыка <output id="musicLevel" for="music"></output></label>
  <input id="music" type="range" min="0" max="100" value="75">
 </details>
-<button id="restart">Новая партия</button><a href="index.html" id="returnLobby">Лобби</a></dialog>
+<button id="restart"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2.2 7M12 8.3v4l2.8 1.8"/></svg>Новая партия</button><a href="index.html" id="returnLobby">Лобби</a></dialog>
 <script src="foley.js"></script><script src="motion.js"></script><script src="finale.js"></script><script src="match-space.js"></script>
 <script src="orbit.js"></script><script src="cards.js"></script><script src="game.js"></script></html>
 

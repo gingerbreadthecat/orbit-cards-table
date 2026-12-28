@@ -586,7 +586,10 @@ function applyVolume(){
  else soundtrack.volume=music;
  if(!music)soundtrack.pause();
  else if(soundtrack.paused)soundtrack.play().catch(()=>{});
- for(const input of volumeControls)byId(input.id+'Level').value=input.value+'%';
+ for(const input of volumeControls){
+  byId(input.id+'Level').value=input.value+'%';
+  input.style.setProperty('--level',input.value+'%');
+ }
 }
 function signalTurn(){
  if(botTurn()||muted||!hands[turn].some(legal))return;

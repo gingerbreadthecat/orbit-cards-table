@@ -45,18 +45,11 @@
   const saved=sessionStorage.getItem('orbitTraining.'+key)
   choose([...buttons].some(btn=>btn.dataset.choice===saved)?saved:value)
  }
- card.append(back,solo)
- const handPreview=Array.from({length:8},()=>Math.floor(Math.random()*40)).sort((a,b)=>a-b)
- for(const sample of [...document.querySelectorAll('#options .sample'),...fields.querySelectorAll('.sample')]){
-  sample.setAttribute('aria-hidden','true')
-  sample.replaceChildren(...handPreview.map((n,i)=>{
-   const tile=document.createElement('span')
-   tile.textContent=n%10
-   tile.style.backgroundColor=['#dc1425','#0649df','#098830','#f4bd00'][Math.floor(n/10)]
-   tile.style.transform='translateY('+((i-3.5)**2*.23)+'px) rotate('+((i-3.5)*4)+'deg)'
-   return tile
-  }))
- }
+ const header=document.createElement('header')
+ const title=document.createElement('h2')
+ title.textContent='Тренировка'
+ header.append(back,title,document.querySelector('#warmup svg').cloneNode(true))
+ card.append(header,solo)
  practice.append(card)
  document.body.append(practice)
  let room=network

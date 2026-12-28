@@ -137,16 +137,22 @@ async function checkLobby(page,url){
  await page.waitForSelector('#wall .floatCards',{timeout:15000})
  await page.waitForFunction(()=>net.online&&!document.getElementById('entry').inert)
  await centered()
- const eye=await page.evaluate(()=>{
-  const svg=document.querySelector('#entry .divider svg')
-  const measure=()=>[svg.getBoundingClientRect().width,svg.getBoundingClientRect().height,svg.getBoundingClientRect().y]
+ const layout=await page.evaluate(async()=>{
+  const hero=document.querySelector('#entry .menuArt')
+  await Promise.all([hero.decode(),document.fonts.ready])
+  const rect=el=>el.getBoundingClientRect()
+  const measure=()=>[hero,document.querySelector('#entry .eye'),byId('entryAvatar'),byId('nickname'),
+   byId('create'),byId('openRooms'),byId('code')].map(el=>rect(el).toJSON())
   const before=measure()
   byId('resumeRoom').hidden=false
   const after=measure()
+  const button=rect(byId('resumeRoom'))
+  const fits=button.top>=rect(byId('entryAvatar')).bottom&&button.bottom<=rect(byId('create')).top
   byId('resumeRoom').hidden=true
-  return {before,after}
+  return {before,after,fits}
  })
- assert.deepEqual(eye.before,eye.after,'Reconnecting must not resize or move the eye')
+ assert.deepEqual(layout.before,layout.after,'Reconnecting must not move any entry control')
+ assert.ok(layout.fits,'Reconnecting occupies its own slot below the portrait')
  await clickMenuButton(page,'#openRooms')
  await page.waitForSelector('#list.empty-rooms')
  await page.waitForFunction(()=>!byId('directory').inert)
@@ -192,6 +198,12 @@ async function checkLobby(page,url){
  })),'Compact lobby controls remain unobstructed')
  await page.setViewportSize({width:390,height:740})
  await centered()
+ assert.ok(await page.evaluate(()=>{
+  const seats=document.querySelectorAll('#members .row')
+  const last=seats[seats.length-1].getBoundingClientRect()
+  const go=byId('start').getBoundingClientRect()
+  return seats.length===4&&last.bottom<go.top&&go.bottom<byId('lobby').getBoundingClientRect().bottom
+ }),'The fourth seat must be visible above the start button')
  console.log('Compact entry and lobby centering OK')
  await measureTransition(page,'#leave','#entry')
  assert.equal(await page.evaluate(()=>net.state),null)
@@ -244,6 +256,10 @@ async function checkDirectory(page,url,rooms){
   await page.waitForSelector('#portraitPicker[open]')
   assert.deepEqual(await page.locator('.avatarGrid button').evaluateAll(tiles=>tiles.map(el=>Number(el.dataset.avatar))),
    [...Array.from({length:20},(_,i)=>83+i),2,7,33])
+  assert.ok(await page.evaluate(()=>{
+   const grid=document.querySelector('.avatarGrid')
+   return grid.firstElementChild.getBoundingClientRect().top>=grid.getBoundingClientRect().top
+  }),'Default portrait must be visible in the first gallery row')
   await page.locator('.avatarGrid [data-avatar="33"]').click()
   assert.equal(await page.locator('#entryAvatar .portrait').getAttribute('data-avatar'),'33')
   await page.locator('.avatarGrid [data-avatar="102"]').click()
