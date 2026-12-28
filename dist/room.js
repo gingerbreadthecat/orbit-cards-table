@@ -15,45 +15,169 @@ function animateLobbyEye(){
  <circle stroke="none" cx="55" cy="44" r="5"/>
  <path id="spark" fill="white" stroke="none" d="M55 32L57 42L67 44L57 46L55 56L53 46L43 44L53 42Z"/>
  </g></g><use href="#lid" fill="none" stroke-linejoin="round"/></svg>`
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const {PI,sin,cos}=Math
  const lid=byId('lid'),gaze=byId('gaze')
- const ease=t=>t*t*(3-2*t)
- let saved=null;try{saved=JSON.parse(sessionStorage.lobbyEyeState||'null')}catch{}
- let current=saved
- window.addEventListener('pagehide',()=>{if(current)sessionStorage.lobbyEyeState=JSON.stringify({...current,next:Math.max(0,nextBlink-performance.now())})})
- let nextBlink=performance.now()+(saved?.next??(1500))
- function gesture(){
-  if(!host.getClientRects().length||document.hidden||host.closest("[inert]")){setTimeout(gesture,1000);return}
-  const side=Math.random()<.5?-1:1
-  const squint=Math.random()<.65 ? .55 : 1
-  const resume=saved;saved=null
-  const blink=resume?.active?resume.blink:performance.now()>=nextBlink
-  const frames=resume?.active?resume.frames:blink?[[0,0,0,1],[440,0,0,0],[600,0,0,0],[1170,0,0,1]]:[[0,0,0,1],[650,0,0,1],[1220,side*13,-4,1],
-   [1700,side*13,-4,squint],[2080,side*13,-4,squint],
-   [2770,-side*12,2,1],[3360,-side*12,2,1],[3820,0,0,1]]
-  const start=performance.now()-(resume?.active?resume.elapsed:0)
-  function frame(now){
-   const t=Math.max(0,now-start)
-   current={active:true,blink,frames,elapsed:t}
-   const i=frames.findIndex(a=>a[0]>t)
-   const a=frames[i<0?frames.length-2:i-1],b=i<0?frames.at(-1):frames[i]
-   const k=ease(Math.min(1,(t-a[0])/(b[0]-a[0])))
-   const at=n=>a[n]+k*(b[n]-a[n])
-   const h=at(3)
-   lid.setAttribute('d',`M3 50Q50 ${54-65*h} 97 50Q50 ${54+57*h} 3 50Z`)
-   gaze.setAttribute('transform',`translate(${at(1)} ${at(2)})`)
-   if(i<0){
-    if(blink)nextBlink=start+8200+Math.random()*7400
-    const remaining=nextBlink-now
-    current={active:false,elapsed:0}
-    const pause=1800+Math.random()*2400
-    setTimeout(gesture,remaining<pause+3820?Math.max(0,remaining):pause)
-   }
-   else requestAnimationFrame(frame)
-  }
-  requestAnimationFrame(frame)
+ const texture=new Image()
+ texture.fetchPriority='low'
+ const layer=()=>{
+  const canvas=document.createElement('canvas')
+  canvas.className='orbitSky'
+  canvas.width=672
+  canvas.height=328
+  canvas.setAttribute('aria-hidden','true')
+  return canvas.getContext('2d')
  }
- gesture()
+ const back=layer(),front=layer()
+ host.before(back.canvas)
+ host.after(front.canvas)
+ const mask=front.createLinearGradient(0,0,0,164)
+ for(const [v,a] of [[0,0],[.3,0],[.45,1],[.81,1],[1,0]])mask.addColorStop(v,'rgba(0,0,0,'+a+')')
+ const warm=['#fff5b0','#ffb768','#ea5c55','#733365','#301c52']
+ const cool=['#ecffff','#74d7fa','#8166ee','#39225d','#21143c']
+ const dust=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()])
+ function dot(c,x,y,r,color){
+  c.fillStyle=color
+  c.beginPath()
+  c.arc(x,y,r,0,2*PI)
+  c.fill()
+ }
+ function sphere(c,x,y,r,palette){
+  const g=c.createRadialGradient(x-.46*r,y-.75*r,0,x-.46*r,y-.75*r,r*1.76)
+  palette.forEach((v,i)=>g.addColorStop(i/4,v))
+  dot(c,x,y,r,g)
+ }
+ // Project inclined orbits on either side of the eye. Periods are in seconds.
+ function planet(t,period,start,rx,ry,shear,r,palette,ring=false){
+  const q=start-t*2*PI/period,z=sin(q),dx=rx*cos(q)
+  const x=168+dx,y=97+ry*z+shear*dx,c=z>0?front:back
+  r*=1+.1*z
+  c.save()
+  c.translate(x,y)
+  c.rotate(-.4+.07*sin(t*.06))
+  function band(end){
+   c.beginPath()
+   c.ellipse(0,0,r*1.9,r*.43,0,0,end,end<0)
+   c.strokeStyle='#ffdbab'
+   c.lineWidth=1.05
+   c.stroke()
+  }
+  if(ring){
+   c.shadowColor='#ff9550'
+   c.shadowBlur=15
+   band(-PI)
+  }
+  sphere(c,0,0,r,palette)
+  if(ring)band(PI)
+  c.restore()
+  return [dx*.096,(y-97)*.12]
+ }
+ function sky(t){
+  const f=t*PI/50,ready=texture.naturalWidth>0
+  for(const c of [back,front]){
+   c.setTransform(2,0,0,2,0,0)
+   c.clearRect(0,0,336,164)
+  }
+  if(ready)back.drawImage(texture,0,0,420,205,-14+13*sin(f),-7+6*cos(f),364,176)
+  dust.forEach(([u,v,w],i)=>{
+   const q=2*PI*u-f*(.65+i%7*.105)
+   const belt=i<108,z=sin(q)
+   const c=belt&&z>0?front:back
+   c.globalAlpha=.57+.39*sin(f*4+i)
+   const x=(121+v*17)*cos(q),y=(30+w*10)*z
+   if(belt)dot(c,168+.978*x+.208*y,99-.208*x+.978*y,.18+w**3*.99,i%4?'#fff5cd':'#94fcff')
+   else dot(c,336*u+10*cos(f+i),8+v*147+5*sin(f+i),.2+w**4*.86,'#fff5ed')
+  })
+  front.globalAlpha=back.globalAlpha=1
+  for(let i=0;i<4;i++){
+   const c=i===3?front:back,u=(t/62+[.21,.54,.88,.49][i])%1
+   c.save()
+   c.translate(411-530*u,(i===3?65:14+i*14)+u*154)
+   c.rotate(-.28)
+   const g=c.createLinearGradient(0,0,73,0)
+   g.addColorStop(0,'#cfffff')
+   g.addColorStop(1,'#44deff00')
+   c.fillStyle=g
+   c.shadowColor='#63deff'
+   c.shadowBlur=7
+   c.fillRect(0,-.7,73,1.4)
+   dot(c,0,0,1.55,'white')
+   c.restore()
+  }
+  front.save()
+  front.globalCompositeOperation='lighter'
+  front.translate(168,100+12*sin(f))
+  front.rotate(-.27+.18*sin(f*1.6+.6))
+  if(ready)for(let i=0;i<3;i++){
+   front.globalAlpha=.83+.17*cos(f+i)
+   front.drawImage(texture,0,205+145*i,420,145,-260+[52,36,47][i]*sin(f*(i===1?2:1)+i*1.9),-90+10*sin(f*2+i*1.2)+[4,9,-12][i],520,180)
+  }
+  dust.forEach(([u,v,w],i)=>{
+   if(i>=110)return
+   front.globalAlpha=(.52+.45*sin(i+3*f))*w
+   dot(front,300*u-150+19*cos(f+i),46*v-23+5*sin(f+i),.2+.65*w,'#dbfbff')
+  })
+  front.restore()
+  front.globalCompositeOperation='destination-in'
+  front.fillStyle=mask
+  front.fillRect(0,0,336,164)
+  front.globalCompositeOperation='source-over'
+  const orange=planet(t,92,3.10,125,36,-.105,8.1,warm,true)
+  const blue=planet(t,68,.28,112,56,.095,7.08,cool)
+  planet(t,116,1.34,141,52,-.035,2,warm)
+  planet(t,132,4.02,132,43,-.055,2.8,cool)
+  return [orange,blue]
+ }
+ // Hold each look briefly, then ease towards the next moving target.
+ const looks=[[0,0],[12,-2],[0,0],[-12,2],null,[3,-6],[0,0],null,[-5,6]]
+ let step=0,start=0,next=1.1,from=[0,0],position=from,blink=4.8
+ function draw(t){
+  const planets=sky(t)
+  if(t>=next){
+   step=(step+1)%looks.length
+   from=position
+   start=t
+   next=t+1.55+Math.random()*1.35
+  }
+  const target=looks[step]||planets[step===4?0:1]
+  const u=Math.min(1,(t-start)/.65)
+  position=target.map((v,i)=>from[i]+(v-from[i])*u*u*(3-2*u))
+  gaze.setAttribute('transform','translate('+position.join(' ')+')')
+  if(t>blink+.3)blink=t+7+Math.random()*5
+  const gap=Math.min(1,Math.abs(t-blink)/.25)
+  const h=gap*gap*(3-2*gap)
+  lid.setAttribute('d','M3 50Q50 '+(54-65*h)+' 97 50Q50 '+(54+57*h)+' 3 50Z')
+ }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let elapsed=0,last=0,frame=0
+ function tick(now){
+  if(now-last>=40){
+   if(last)elapsed+=Math.min(now-last,100)/1000
+   last=now
+   draw(elapsed)
+  }
+  frame=requestAnimationFrame(tick)
+ }
+ function sync(){
+  cancelAnimationFrame(frame)
+  last=0
+  if(document.hidden||host.closest('[inert],[hidden]'))return
+  if(reduced.matches){
+   step=0
+   elapsed=start=0
+   next=1.1
+   from=[0,0]
+   blink=4.8
+  }
+  draw(elapsed)
+  if(!reduced.matches)frame=requestAnimationFrame(tick)
+ }
+ const observer=new MutationObserver(sync)
+ for(let el=host;el;el=el.parentElement)observer.observe(el,{attributes:true,attributeFilter:['hidden','inert']})
+ document.addEventListener('visibilitychange',sync)
+ reduced.addEventListener('change',sync)
+ texture.onload=sync
+ texture.src='eye-space.webp'
+ sync()
 }
 animateLobbyEye()
 const net=new Connection()
