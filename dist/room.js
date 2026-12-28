@@ -1,3 +1,61 @@
+function animateLobbyEye(){
+ const host=document.querySelector('#entry .menuArt')
+ host.innerHTML=`<svg viewBox="0 14 100 72" fill="white" stroke="#101020" stroke-width="5">
+ <defs>
+ <path id="lid" d="M3 50Q50 -11 97 50Q50 111 3 50Z"/>
+ <clipPath id="opening"><use href="#lid"/></clipPath>
+ <clipPath id="iris"><circle cx="50" cy="50" r="27"/></clipPath>
+ </defs>
+ <g clip-path="url(#opening)">
+ <rect width="100" height="100" stroke="none"/>
+ <g id="gaze">
+ <g clip-path="url(#iris)">${quadrants}</g>
+ <circle cx="50" cy="50" r="27" fill="none"/>
+ <circle fill="black" cx="50" cy="50" r="11"/>
+ <circle stroke="none" cx="55" cy="44" r="5"/>
+ <path id="spark" fill="white" stroke="none" d="M55 32L57 42L67 44L57 46L55 56L53 46L43 44L53 42Z"/>
+ </g></g><use href="#lid" fill="none" stroke-linejoin="round"/></svg>`
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const lid=byId('lid'),gaze=byId('gaze')
+ const ease=t=>t*t*(3-2*t)
+ let saved=null;try{saved=JSON.parse(sessionStorage.lobbyEyeState||'null')}catch{}
+ let current=saved
+ window.addEventListener('pagehide',()=>{if(current)sessionStorage.lobbyEyeState=JSON.stringify({...current,next:Math.max(0,nextBlink-performance.now())})})
+ let nextBlink=performance.now()+(saved?.next??(1500))
+ function gesture(){
+  if(!host.getClientRects().length||document.hidden||host.closest("[inert]")){setTimeout(gesture,1000);return}
+  const side=Math.random()<.5?-1:1
+  const squint=Math.random()<.65 ? .55 : 1
+  const resume=saved;saved=null
+  const blink=resume?.active?resume.blink:performance.now()>=nextBlink
+  const frames=resume?.active?resume.frames:blink?[[0,0,0,1],[440,0,0,0],[600,0,0,0],[1170,0,0,1]]:[[0,0,0,1],[650,0,0,1],[1220,side*13,-4,1],
+   [1700,side*13,-4,squint],[2080,side*13,-4,squint],
+   [2770,-side*12,2,1],[3360,-side*12,2,1],[3820,0,0,1]]
+  const start=performance.now()-(resume?.active?resume.elapsed:0)
+  function frame(now){
+   const t=Math.max(0,now-start)
+   current={active:true,blink,frames,elapsed:t}
+   const i=frames.findIndex(a=>a[0]>t)
+   const a=frames[i<0?frames.length-2:i-1],b=i<0?frames.at(-1):frames[i]
+   const k=ease(Math.min(1,(t-a[0])/(b[0]-a[0])))
+   const at=n=>a[n]+k*(b[n]-a[n])
+   const h=at(3)
+   lid.setAttribute('d',`M3 50Q50 ${54-65*h} 97 50Q50 ${54+57*h} 3 50Z`)
+   gaze.setAttribute('transform',`translate(${at(1)} ${at(2)})`)
+   if(i<0){
+    if(blink)nextBlink=start+8200+Math.random()*7400
+    const remaining=nextBlink-now
+    current={active:false,elapsed:0}
+    const pause=1800+Math.random()*2400
+    setTimeout(gesture,remaining<pause+3820?Math.max(0,remaining):pause)
+   }
+   else requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+ }
+ gesture()
+}
+animateLobbyEye()
 const net=new Connection()
 let savedRoomView=null
 try{savedRoomView=JSON.parse(sessionStorage.orbitRoomView||'null')}catch{}

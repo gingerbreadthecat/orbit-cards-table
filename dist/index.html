@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="license" href="music-credits.html"><title>Орбита</title><link rel="icon" href="orbit-icon.svg" type="image/svg+xml">
+<script src="network.js"></script>
 <link rel="stylesheet" href="board.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="menu.css"><link rel="stylesheet" href="room.css"><link rel="stylesheet" href="menu-travel.css">
 <div id="wall" aria-hidden="true"></div>
 <canvas id="space" aria-hidden="true"></canvas>
@@ -12,7 +13,7 @@
 <div id="entryFront" class="menuFace">
 <div id="entry">
 <div class="divider" aria-hidden="true"><svg viewBox="0 16 100 68" class="eye" aria-hidden="true"><path d="M2 50Q50 -11 98 50Q50 111 2 50" fill="#faf7ff"></path><circle cx="50" cy="50" r="30" fill="#101020"></circle><path d="M48 25Q27 27 25 48H48" fill="#ff4034"></path><path d="M52 25Q73 27 75 48H52" fill="#2677ff"></path><path d="M48 75Q27 73 25 52H48" fill="#ffda16"></path><path d="M52 75Q73 73 75 52H52" fill="#07d876"></path><circle cx="50" cy="50" r="13" fill="#101020"></circle><circle cx="56" cy="44" r="5.6" fill="white"></circle></svg>ORBIT</div>
-<img class="menuArt" src="orbit-hand.svg" alt="" width="254" height="137">
+<div class="menuArt" aria-hidden="true"></div>
 <button type="button" id="entryAvatar" aria-label="Выбрать или загрузить аватарку" aria-haspopup="dialog">
  <span class="portrait" aria-hidden="true"></span>
  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16.4 3.6a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
@@ -97,4 +98,4 @@
 </details>
 <button id="restart" hidden>Новая партия</button><button id="quit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5H18Q21 3.5 21 6.5v11Q21 20.5 18 20.5h-4.5M2 12h13M10 7l5 5-5 5"></path></svg>Выйти из партии</button></dialog>
 <script src="orbit.js"></script><script src="cards.js"></script><script src="wall.js"></script><script src="foley.js"></script><script src="motion.js"></script><script src="finale.js"></script><script src="match-space.js"></script>
-<script src="game.js"></script><script src="network.js"></script><script src="room.js"></script><script src="menu-travel.js"></script></html>
+<script src="game.js"></script><script src="room.js"></script><script src="menu-travel.js"></script></html>

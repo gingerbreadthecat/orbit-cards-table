@@ -139,7 +139,8 @@ async function checkLobby(page,url){
  await centered()
  const layout=await page.evaluate(async()=>{
   const hero=document.querySelector('#entry .menuArt')
-  await Promise.all([hero.decode(),document.fonts.ready])
+  await document.fonts.ready
+  if(!hero.querySelector('#lid')||!hero.querySelector('#gaze'))throw Error('Missing Orbit eye')
   const rect=el=>el.getBoundingClientRect()
   const measure=()=>[hero,document.querySelector('#entry .eye'),byId('entryAvatar'),byId('nickname'),
    byId('create'),byId('openRooms'),byId('code')].map(el=>rect(el).toJSON())
@@ -284,6 +285,8 @@ async function checkDirectory(page,url,rooms){
   await page.waitForFunction(()=>net.online&&!byId('entry').inert)
   const cardSize=()=>page.locator('#entryCard').evaluate(el=>[el.offsetWidth,el.offsetHeight])
   const front=await cardSize()
+  await page.waitForFunction(()=>firstDirectory?.rooms?.length===24,null,{timeout:3500})
+  assert.equal(await page.locator('#list .roomLine').count(),0,'Preloading does not render the reverse side')
   await clickMenuButton(page,'#entryAvatar')
   await page.waitForSelector('#portraitPicker[open]')
   assert.deepEqual(await page.locator('.avatarGrid button').evaluateAll(tiles=>tiles.map(el=>Number(el.dataset.avatar))),

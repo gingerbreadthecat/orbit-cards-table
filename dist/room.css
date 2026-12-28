@@ -120,7 +120,13 @@ body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:non
 }
 #entryFront #panelSettings{position:absolute;top:15px;right:17px}
 #panelSettings svg{width:23px;height:23px}
-#entry .menuArt{position:absolute;left:41px;top:30px;pointer-events:none}
+#entry .menuArt{position:absolute;left:82px;top:35px;width:172px;pointer-events:none}
+.menuArt svg{display:block;width:100%;filter:drop-shadow(0 3px 14px #ff99682e)}
+#spark{opacity:0;transform-origin:55px 44px}
+@media (prefers-reduced-motion:no-preference){
+ #spark{animation:eyeGlimmer 6s ease infinite}
+}
+@keyframes eyeGlimmer{0%,55%,68%,100%{opacity:0;scale:.4}61%{opacity:1;scale:1}}
 #entry #entryAvatar{
  position:absolute;left:23px;top:165px;width:62px;height:62px;
  background:none;box-shadow:none;border-radius:16px

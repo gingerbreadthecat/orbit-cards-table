@@ -4,7 +4,7 @@ function randomKey(n){
 async function request(payload){
  const sent=Date.now()
  const response=await fetch('/room',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify(payload),signal:AbortSignal.timeout(4000)})
+  priority:'high',body:JSON.stringify(payload),signal:AbortSignal.timeout(4000)})
  if(response.status>=500||response.status===429)throw Error('Offline')
  const result=await response.json()
  if(result.error)throw Object.assign(new Error(result.error),{rejected:true})
@@ -20,6 +20,20 @@ function savedSeat(code){
  localStorage.removeItem(id)
  return null
 }
+// Fetch the public list once before the card textures start downloading.
+// A saved seat always uses the normal authenticated recovery path.
+let firstDirectory
+function primeDirectory(){
+ if(document.hidden||sessionStorage.orbitRoom||savedSeat(localStorage.orbitLastSeat)||
+    new URLSearchParams(location.search).has('training'))return
+ const preview={started:Date.now()}
+ firstDirectory=preview
+ preview.promise=request({action:'LIST',seatOnly:false}).then(result=>{
+  if(Array.isArray(result.rooms))preview.rooms=result.rooms
+ }).catch(()=>{}) // A speculative failure must never mark the menu offline.
+}
+if(document.currentScript)primeDirectory()
+
 class Connection{
  async resume(code){
   const key=savedSeat(code)
@@ -122,6 +136,7 @@ class Connection{
  async send(action,data={}){
   if(this.busy)return
   const enter=action==='CREATE'||action==='JOIN'
+  if(enter||data.resumeCode)firstDirectory=null
   if(enter&&!this.key)this.key=randomKey(32)
   const key=this.key
   // Reopening the directory can start another poll before this one resolves.
@@ -131,6 +146,18 @@ class Connection{
   if(action==='LIST'){
    payload.seatKey=savedSeat(localStorage.orbitLastSeat)
    payload.seatOnly=byId('list').hidden
+   const preview=firstDirectory
+   if(preview&&!payload.seatOnly&&!payload.seatKey&&!this.state){
+    firstDirectory=null
+    if(Date.now()-preview.started<(preview.rooms?8000:3500)){
+     await preview.promise
+     if(outdated()||this.busy)return
+     if(preview.rooms){
+      showList(preview.rooms)
+      if(Date.now()-preview.started<1200)return
+     }
+    }
+   }
   }
   if(action==='SYNC'&&this.state&&this.online&&!data.resumeCode)payload.compact=true
   const settingsVersion=this.state?.settingsVersion
