@@ -472,3 +472,25 @@ main #status{left:24%;max-width:33%;bottom:28%}
 #table .pileDepth>.card{animation:depthIn .4s ease-out}
 @keyframes depthIn{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#table .pileDepth{display:none}}
+
+/* Keep the hand readable while picking a wild card's colour. */
+:is(#board,main) #actions:has(.colorKey){
+ --diameter:clamp(108px,32vmin,206px);
+ top:45%;left:50%;bottom:auto;transform:translate(-50%,-50%);
+ width:var(--diameter);height:var(--diameter);display:grid;grid-template-columns:1fr 1fr;
+ grid-template-rows:1fr 1fr;gap:3px;padding:5px;border:1px solid #ffc79080;
+ background:#191226;border-radius:50%;box-sizing:border-box;box-shadow:0 0 0 4px #150f22aa,0 6px 21px #000b
+}
+#actions:has(.colorKey)~#hand .card{filter:none}
+#actions button.colorKey{
+ display:grid;place-items:center;min-width:0;padding:0;margin:0;border:0;
+ box-shadow:inset 0 1px #ffffff55;color:white
+}
+#actions .colorKey svg{width:36%;fill:currentColor;pointer-events:none}
+#actions button.colorKey.c0{background:linear-gradient(145deg,#ff5965,#ca123e);border-radius:100% 5px 5px 5px}
+#actions button.colorKey.c1{background:linear-gradient(145deg,#4598ff,#203bd3);border-radius:5px 100% 5px 5px}
+#actions button.colorKey.c2{background:linear-gradient(145deg,#16bc82,#00734e);border-radius:5px 5px 100% 5px;grid-area:2/2}
+#actions button.colorKey.c3{background:linear-gradient(145deg,#ffe683,#ffaf24);color:#351c0a;border-radius:5px 5px 5px 100%}
+#actions button.cancelColor{position:absolute;place-self:center;width:34%;height:34%;border-radius:50%;background:#231a30;color:#ffddc3;border:3px solid #171025}
+#actions .cancelColor svg{width:55%;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+#actions .colorKey:focus-visible{outline:3px solid white;outline-offset:-4px}

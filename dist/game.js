@@ -194,10 +194,34 @@ const prizeButton=document.createElement('button');
 prizeButton.id='nicknamePrize';
 prizeButton.hidden=true;
 const nicknameDialog=document.createElement('dialog');
-nicknameDialog.innerHTML='<form><strong>Ник на одну партию</strong><select aria-label="Соперник"></select><input required autocomplete="off" maxlength="20" placeholder="Новый ник" aria-label="Новый ник"><small>Буквы, цифры, пробел, точка, дефис и _</small><button>Применить</button><button type="button">Отмена</button></form>';
+nicknameDialog.id='prizePicker';
+nicknameDialog.setAttribute('aria-labelledby','prizeTitle');
+nicknameDialog.innerHTML=`<form>
+ <h2 id="prizeTitle">Ник на одну партию</h2>
+ <p id="chooseOpponent">Выберите соперника</p>
+ <div id="targets" role="group" aria-labelledby="chooseOpponent"></div>
+ <input disabled required autocomplete="off" maxlength="20" placeholder="Новый ник" aria-label="Новый ник">
+ <div class="foot"><button type="button" class="cancel">Отмена</button><button type="submit" class="apply" disabled>Применить</button></div>
+</form>`;
 (byId('board')||document.body).append(prizeButton,nicknameDialog);
 const nicknameForm=nicknameDialog.querySelector('form');
-const [opponent,nick,submitNick,cancelNick]=nicknameForm.elements;
+const [nick,cancelNick,submitNick]=nicknameForm.elements;
+const targets=nicknameForm.querySelector('#targets');
+let selectedOpponent=null;
+function updateNick(){
+ nick.setCustomValidity('');
+ submitNick.disabled=selectedOpponent===null||!nick.value.trim();
+}
+function chooseOpponent(id,value=''){
+ const match=Array.from(targets.children).find(button=>button.value===id);
+ selectedOpponent=match?match.value:null;
+ for(const button of targets.children)button.setAttribute('aria-pressed',String(button===match));
+ nick.disabled=!match;
+ nick.value=match?value:'';
+ updateNick();
+ if(match)nick.focus();
+}
+nick.oninput=updateNick;
 if(online)nick.maxLength=12;
 cancelNick.onclick=()=>nicknameDialog.close();
 function showPrize(r){
@@ -211,14 +235,23 @@ function showPrize(r){
 }
 prizeButton.onclick=()=>{
  const r=online?displayed:null;
- const players=online?r.players.map(p=>({id:p.id,name:p.name})):hands.map((_,id)=>({id,name:playerName(id)}));
+ const players=online?r.players.map((p,i)=>({...p,avatar:p.avatar??localIndex(r,i)}))
+  :hands.map((_,id)=>({id,name:playerName(id),avatar:id}));
  const self=online?r.me:prize.owner;
- opponent.replaceChildren(...players.filter(p=>p.id!==self).map(p=>new Option(p.name,p.id)));
- nick.value='';
- nick.setCustomValidity('');
- nick.oninput=()=>nick.setCustomValidity('');
+ targets.replaceChildren(...players.filter(p=>p.id!==self).map(p=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.value=String(p.id);
+  button.innerHTML='<i aria-hidden="true"></i><bdi></bdi><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.5 12.5L10.5 16.5L18 8" stroke="#291423" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  setPortrait(button.firstChild,p.avatar);
+  button.querySelector('bdi').textContent=p.name;
+  button.onclick=()=>chooseOpponent(button.value,selectedOpponent===button.value?nick.value:'');
+  return button;
+ }));
+ chooseOpponent(null);
  nicknameForm.onsubmit=async e=>{
   e.preventDefault();
+  if(selectedOpponent===null||submitNick.disabled)return;
   const name=nick.value.trim();
   if(!online&&(prize.alias||prize.owner!==(test?0:turn)))return;
   if(!/^[\p{L}\p{N} _.-]+$/u.test(name)||[...name].length>nick.maxLength||players.some(p=>p.name.toLowerCase()===name.toLowerCase())){
@@ -227,10 +260,10 @@ prizeButton.onclick=()=>{
   if(online){
    if(net.busy)return;
    submitNick.disabled=true;
-   try{await net.send('RENAME',{session:r.game.id,player:opponent.value,name})}finally{submitNick.disabled=false}
+   try{await net.send('RENAME',{session:r.game.id,player:selectedOpponent,name})}finally{submitNick.disabled=false}
    if(net.state?.game?.canRename)return;
   }else{
-   prize.alias={id:Number(opponent.value),name};
+   prize.alias={id:Number(selectedOpponent),name};
    showPrize();
    seats();
    saveRound('',false);
@@ -713,7 +746,7 @@ let pendingChoice=null;
 function captureGameView(){
  const picked=byId('hand').querySelector('.picked');
  const view={menu:byId('menu').open,preferences:byId('preferences').open,remaining,selected:picked?Array.from(byId('hand').children).indexOf(picked):-1,choice:pendingChoice,prize:nicknameDialog.open};
- if(view.prize){view.opponent=opponent.value;view.nickname=nick.value}
+ if(view.prize){view.opponent=selectedOpponent;view.nickname=nick.value}
  return view;
 }
 function restoreGameView(view,restoreTurn=true){
@@ -722,7 +755,7 @@ function restoreGameView(view,restoreTurn=true){
   if(Number.isFinite(view.remaining))remaining=view.remaining;
   if(view.choice&&hands[turn]?.[view.choice.index]&&legal(hands[turn][view.choice.index])&&!botTurn())play(view.choice.index,view.choice.target);
   else if(view.selected>=0){const card=byId('hand').children[view.selected];if(card&&!card.disabled)card.classList.add('picked')}
-  if(view.prize&&!prizeButton.hidden&&!prizeButton.disabled){prizeButton.click();opponent.value=view.opponent;nick.value=view.nickname||''}
+  if(view.prize&&!prizeButton.hidden&&!prizeButton.disabled){prizeButton.click();chooseOpponent(view.opponent,view.nickname)}
  }
  byId('preferences').open=!!view.preferences;
  if(view.menu&&!byId('menu').open)byId('menu').showModal();
@@ -942,8 +975,16 @@ function play(i,restoredTarget=null){
  function chooseColor(target){
   pendingChoice={index:i,target:target??null};
   byId('actions').replaceChildren();
-  colors.forEach((name,c)=>add('actions',name,()=>resolve(i,c,null,target),'c'+c));
-  add('actions','Отмена',cancel);
+  byId('hand').style.opacity='';
+  byId('status').textContent='';
+  const symbols=['M12 2L22 12L12 22L2 12Z','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18','M12 2L22 21H2Z','M3 3H21V21H3Z','M6 6L18 18M6 18L18 6'];
+  [...colors,'Отмена'].forEach((name,c)=>{
+   const button=add('actions','',c===4?cancel:()=>resolve(i,c,null,target),c===4?'cancelColor':'c'+c);
+   button.classList.add('colorKey');
+   button.title=name;
+   button.setAttribute('aria-label',name);
+   button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+symbols[c]+'"/></svg>';
+  });
  }
  if(card.v!=='swap'||hands[turn].length===1||restoredTarget!==null)return chooseColor(restoredTarget===null?undefined:restoredTarget);
  byId('status').textContent='С кем обменяться картами?';
