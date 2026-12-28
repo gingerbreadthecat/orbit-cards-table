@@ -260,7 +260,7 @@ function controls(){
  byId('leave').disabled=blocked
 }
 const entryCard=byId('entryCard')
-const flipDuration=460
+const flipDuration=320
 entryCard.style.setProperty('--flip-duration',flipDuration+'ms')
 const directory=byId('directory')
 const directoryName=byId('directoryName')
@@ -393,6 +393,7 @@ async function prepare(session){
  if(loading===session)loading=null
 }
 function showRoom(r,enter=false){
+ loadTableTextures()
  const active=r.state==='IN_PROGRESS'||(r.state==='FINISHED'&&r.game)
  if(active||r.state==='STARTING')closeLobbyDialogs()
  if(!active)nicknameDialog.close()

@@ -35,6 +35,10 @@
   const el=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div');
   el.className=i<10?'tumbler solid':'tumbler';
   face(front,{c:Number(id[0]),v:id.slice(1)});
+  if(id==='1ufo'||id==='0comet'||id==='3jesus'){
+   const texture={'1ufo':'blue-ghost','0comet':'red-skull','3jesus':'chaos'}[id];
+   front.style.setProperty('--icon','url(menu-'+texture+'.webp)');
+  }
   front.classList.add('floatCard');
   back.className='back';
   if(i<13){

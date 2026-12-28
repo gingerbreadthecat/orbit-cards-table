@@ -1,6 +1,8 @@
 #board #actions:not(:empty){bottom:15%;background:#151c3bea;padding:8px;border-radius:14px}
 #players .seat span{max-width:22vw;overflow:hidden;text-overflow:ellipsis}
 #wall{position:fixed;inset:0;pointer-events:none;will-change:transform}
+#wall .card.c3[data-value="jesus"]{background-image:url(menu-chaos-yellow.webp)}
+#wall .card.c2[data-value="snap"]{background-image:url(menu-snap-green.webp)}
 #wall .card[data-value]{position:absolute;width:var(--width);box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-width:2px}
 body:has(#panel[hidden]) #wall,body:has(#panel:not([hidden])) #space{display:none}
 .flat-table #table .deck i{transform:none;top:0!important}

@@ -29,7 +29,6 @@ function face(el,card){
 }
 const sightFaces=[0,1,2,3].flatMap(c=>Array.from(['0','1','2','3','4','5','6','7','8','9','+2','⊘','⇄'],v=>c+v)).concat(['0comet','1ufo','4shield','4eye','4✦','4+4'])
 const sightAtlas=new Image()
-if(document.getElementById('players'))sightAtlas.src='sight-atlas.png'
 function drawSeen(ctx,points,card,full){
  const index=sightFaces.indexOf(card.c+String(card.v))
  if(index<0&&!['swap','jesus','snap'].includes(card.v))return
@@ -209,21 +208,28 @@ for(const [v,body] of Object.entries({
  orbitArt[v]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
 }
 const blueGhostImage=new Image()
-blueGhostImage.src='blue-ghost.png'
 orbitArt.ufo='url("blue-ghost.png")'
 const redSkullImage=new Image()
-redSkullImage.src='red-skull.png'
 orbitArt.comet='url("red-skull.png")'
 const jesusImage=new Image()
-jesusImage.src='chaos.png'
 const greenChaosImage=new Image()
-greenChaosImage.src='chaos-green.png'
 const yellowChaosImage=new Image()
-yellowChaosImage.src='chaos-yellow.png'
 orbitArt.jesus='url("chaos.png")'
 const snapImage=new Image()
 snapImage.src=orbitArt.snap.slice(5,-2)
 const greenSnapImage=new Image()
-greenSnapImage.src='snap-green.png'
 const swapImage=new Image()
 swapImage.src=orbitArt.swap.slice(5,-2)
+
+ // The menu uses small WebP copies. Keep full-resolution textures for play.
+function loadTableTextures(){
+ if(blueGhostImage.src)return
+ if(document.getElementById('players'))sightAtlas.src='sight-atlas.png'
+ blueGhostImage.src='blue-ghost.png'
+ redSkullImage.src='red-skull.png'
+ jesusImage.src='chaos.png'
+ greenChaosImage.src='chaos-green.png'
+ yellowChaosImage.src='chaos-yellow.png'
+ greenSnapImage.src='snap-green.png'
+}
+if(!document.getElementById('entryCard'))loadTableTextures()

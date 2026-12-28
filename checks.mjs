@@ -44,6 +44,8 @@ async function checkHands(page,url){
  for(const path of ['/index.html','/room.html','/game.html?test=1','/game.html?test=1&view=2d']){
   await open(page,url,path)
   await page.evaluate(async()=>{
+   if(document.getElementById('entryCard')&&(sightAtlas.src||blueGhostImage.src))throw Error('Table textures fetched in menu')
+   loadTableTextures()
    await Promise.all([sightAtlas.decode(),jesusImage.decode(),snapImage.decode(),swapImage.decode(),redSkullImage.decode(),blueGhostImage.decode(),greenChaosImage.decode(),yellowChaosImage.decode(),greenSnapImage.decode()])
    const panel=document.createElement('div')
    panel.style.cssText='position:fixed;inset:0;background:#303662;z-index:9999;display:grid;grid-template-columns:repeat(3,300px);align-content:start'
@@ -409,7 +411,7 @@ async function checkAudio(page,url){
     byId('openRooms').click()
     return flip.effect.getTiming().duration
    })
-   assert.equal(duration,460)
+   assert.equal(duration,320)
   }else await clickMenuButton(page,'#closeRooms')
   await page.waitForFunction(open=>byId('entryFront').inert===open,open,{timeout:2500})
   const clips=await page.evaluate(()=>flipClips)
